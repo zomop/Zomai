@@ -259,6 +259,20 @@ Nggak perlu setting webhook manual. Workflow `.github/workflows/github-to-discor
 - **Tiket**: klik **🎫 Buka Tiket** di `#buat-tiket` atau ketik `tiket` → bot bikin channel **privat** (`#tiket-username`) yang cuma bisa dilihat user + staff. Selesai? Klik **🔒 Tutup Tiket** / `tiket tutup`.
 - Semua tombol ditangani di Vercel (`/api/interactions`), jadi tetap jalan walau bot gateway sedang reconnect.
 
+## 🔊 Mode 24/7 — bot nempel di voice channel
+
+```
+247            → Zomai masuk voice channel kamu sekarang, stay terus
+247 status     → cek channel + status koneksi
+247 keluar     → keluar & matiin mode 24/7
+```
+
+- Bot masuk dalam mode **deaf** (nggak dengerin siapa-siapa) dan mengirim frame sunyi biar Discord nggak motong koneksi.
+- Koneksi putus / bot dipindah orang → **otomatis nyambung lagi** (±3 detik).
+- Channel disimpan di `data/vc247.json`, jadi tiap bot restart (±6 jam di GitHub Actions) **otomatis masuk lagi**.
+- Butuh permission **Connect** + **Speak** di channel itu.
+- Alias: `vc` / `voice` / `stay` / `nempel`.
+
 ## 🖼️ Kartu profil & banner animasi
 
 ```
