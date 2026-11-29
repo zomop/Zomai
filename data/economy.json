@@ -1,19 +1,19 @@
 {
   "users": {
     "1447164217978261628_1378952029640065045": {
-      "coins": 2061,
-      "xp": 46,
+      "coins": 6609,
+      "xp": 142,
       "level": 6,
       "job": "programmer",
       "daily": 1795918015282,
       "work": 1795938559339,
-      "hunt": 1795938554807,
+      "hunt": 1795948758486,
       "streak": 2,
       "stats": {
-        "gambled": 11344,
-        "won": 3230,
-        "hunted": 11,
-        "commands": 108
+        "gambled": 15750,
+        "won": 7636,
+        "hunted": 12,
+        "commands": 116
       },
       "createdAt": 1795808690675,
       "banner": "galaxy",
