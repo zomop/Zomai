@@ -577,6 +577,13 @@ const HANDLERS = {
   leaderboard: hNoEconomy,
   profile: hNoEconomy,
   banner: hNoEconomy,
+  '247': () =>
+    emb(
+      '🔊 Mode 24/7 lewat chat biasa',
+      'Ketik di chat (tanpa `/`):\n\n`247` — masuk voice channel kamu & stay di sana\n`247 status` — cek status\n`247 keluar` — matiin\n\n' +
+        'Alasannya: koneksi voice butuh bot online (gateway), sedangkan slash jalan di server Vercel yang nggak bisa masuk voice.',
+      0xfee75c,
+    ),
   trivia: hNoEconomy,
   // game tanpa ekonomi
   slots: hSlots,

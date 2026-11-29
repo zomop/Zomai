@@ -15,5 +15,15 @@ module.exports = {
       .ownerIds(client)
       .then(ids => ids.size && console.log(`👑 Owner: ${[...ids].join(', ')}`))
       .catch(() => {});
+
+    // Mode 24/7 voice: masuk lagi ke channel yang disimpan (kalau ada)
+    setTimeout(() => {
+      try {
+        const vc247 = require('../utils/voice247');
+        vc247.restore(client).catch(e => console.warn('[vc247] restore gagal:', e.message));
+      } catch (e) {
+        console.warn('⚠️ Fitur 24/7 voice nggak bisa dimuat:', e.message);
+      }
+    }, 3000);
   },
 };
