@@ -1,23 +1,32 @@
 {
   "users": {
     "1447164217978261628_1378952029640065045": {
-      "coins": 482,
-      "xp": 322,
-      "level": 6,
+      "coins": 4418,
+      "xp": 375,
+      "level": 7,
       "job": "programmer",
-      "daily": 1795918015282,
-      "work": 1796003126739,
-      "hunt": 1796003210933,
-      "streak": 2,
+      "daily": 1796003493505,
+      "work": 1796003528716,
+      "hunt": 1796003518464,
+      "streak": 4,
       "stats": {
         "gambled": 28750,
         "won": 10636,
-        "hunted": 15,
-        "commands": 131
+        "hunted": 23,
+        "commands": 175,
+        "fished": 14
       },
       "createdAt": 1795808690675,
       "banner": "galaxy",
-      "owned": []
+      "owned": [],
+      "items": {},
+      "tools": {
+        "rod": 2,
+        "pick": 2,
+        "axe": 1
+      },
+      "farm": null,
+      "fish": 1796003606117
     },
     "1522483505790193835_1378952029640065045": {
       "coins": 500,
