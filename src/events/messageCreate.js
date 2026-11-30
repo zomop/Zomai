@@ -49,6 +49,24 @@ const ALIASES = {
   voice: '247',
   stay: '247',
   nempel: '247',
+  // game kehidupan
+  mancing: 'fish',
+  fishing: 'fish',
+  nambang: 'mine',
+  mining: 'mine',
+  tebang: 'chop',
+  nebang: 'chop',
+  kebun: 'farm',
+  tanam: 'farm',
+  panen: 'farm',
+  ngemis: 'beg',
+  maling: 'rob',
+  rampok: 'rob',
+  tas: 'inv',
+  inventory: 'inv',
+  jual: 'sell',
+  toko: 'shop',
+  upgrade: 'shop',
   slot: 'slots',
   suten: 'rps',
   tanya: 'trivia',
@@ -69,6 +87,13 @@ const ALIASES = {
   'setup-server': 'owner',
   buildserver: 'owner',
   buatserver: 'owner',
+};
+
+// alias yang otomatis nambahin argumen (mis. ketik "panen" → "farm panen")
+const ALIAS_ARGS = {
+  panen: 'panen',
+  tanam: 'tanam',
+  harvest: 'panen',
 };
 
 module.exports = {
@@ -100,6 +125,9 @@ module.exports = {
     const name = (ALIASES[rawName.toLowerCase()] || rawName.toLowerCase()).replace(/^[^\w-]+/, '');
     const command = client.commands.get(name);
     if (!command) return;
+
+    const extraArg = ALIAS_ARGS[rawName.toLowerCase()];
+    if (extraArg && args[0] !== extraArg) args.unshift(extraArg);
 
     // XP tiap pakai command
     try {

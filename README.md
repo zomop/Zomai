@@ -269,9 +269,44 @@ Nggak perlu setting webhook manual. Workflow `.github/workflows/github-to-discor
 
 - Bot masuk dalam mode **deaf** (nggak dengerin siapa-siapa) dan mengirim frame sunyi biar Discord nggak motong koneksi.
 - Koneksi putus / bot dipindah orang → **otomatis nyambung lagi** (±3 detik).
-- Channel disimpan di `data/vc247.json`, jadi tiap bot restart (±6 jam di GitHub Actions) **otomatis masuk lagi**.
+- Channel disimpan di `data/vc247.json`, jadi tiap bot restart (±6 jam di GitHub Actions) **otomatis masuk lagi** (±3 detik setelah bot online).
+- Tiap **60 detik** ada monitor: kalau koneksi nggak `ready` atau channel-nya pindah/dihapus, bot langsung nyambung lagi.
+- **Kenapa cuma ±6 jam?** Itu batas maksimal 1 job GitHub Actions (gratis, tanpa kartu kredit). Jadi bot di-restart otomatis tiap ±5 jam 45 menit, lalu masuk lagi ke voice — total mati cuma ±1 menit tiap 6 jam. Kalau bot somehow nggak nyala, **watchdog** (cek tiap 15 menit) langsung nyalain.
 - Butuh permission **Connect** + **Speak** di channel itu.
 - Alias: `vc` / `voice` / `stay` / `nempel`.
+
+## 🌱 Game kehidupan (baru)
+
+Buat bikin server rame — semua hasil masuk **tas** dulu, terus dijual.
+
+```
+fish        🎣 mancing        30 dtk   → lele … Paus Naga (950 🪙)
+mine        ⛏️ nambang        45 dtk   → batu … Bijih Mitos (1.600 🪙)
+chop        🪓 nebang         40 dtk   → kayu … Kayu Mitos (1.300 🪙)
+farm        🌱 kebun          —        → tanam padi/jagung/cabai/labu, panen 3–12 menit
+beg         🥺 ngemis         2,5 mnt  → 20–110 🪙 (12% malah diusir)
+rob @user   😈 maling         10 mnt   → 45% sukses, gagal bayar denda 10%
+inv         🎒 tas + total nilai jual
+sell all    💰 jual semua
+shop        🛒 upgrade alat: tiap level +20% hasil, +12% peluang langka
+```
+
+- Alat Lv.1 → Lv.5: 1.500 / 4.500 / 11.000 / 24.000 🪙.
+- Kebun dapat bonus dari level karakter.
+- Alias: `mancing`, `nambang`, `tebang`, `tanam`, `panen`, `ngemis`, `maling`, `tas`, `jual`, `toko`.
+
+## ⚡ Bypass cooldown (khusus founder)
+
+```
+zomai bypass          → nyalain/matiin (toggle)
+zomai bypass on|off   → langsung set
+zomai bypass status   → cek status
+```
+
+- Cuma **founder bot** (akun owner aplikasi) yang bisa. User lain → bot diam total, nggak ada balasan.
+- Kalau aktif: **semua cooldown** (daily, work, hunt, fish, mine, chop, farm, beg, rob) jadi **0** buat ID founder.
+- Statusnya disimpan di `data/bypass.json`. Bisa juga lewat env `BYPASS_IDS=id1,id2` (kalau mau akun lain ikut).
+- Di kartu profil muncul badge **⚡ Bypass**.
 
 ## 🖼️ Kartu profil & banner animasi
 
@@ -317,6 +352,15 @@ Kartu profil isinya: **banner GIF yang gerak**, avatar, level + XP bar, koin, pe
 | `leaderboard` / `lb` | 10 terkaya di server | — |
 | `profile` / `profil` / `kartu` | **Kartu profil**: banner GIF animasi, level, badge, peringkat | — |
 | `banner [nama\|url\|off\|random]` | Ganti banner kartu profil (8 preset + custom) | — |
+| `fish` / `mancing` | 🎣 Mancing, hasil masuk tas | 30 dtk |
+| `mine` / `nambang` | ⛏️ Nambang bijih | 45 dtk |
+| `chop` / `tebang` | 🪓 Nebang pohon | 40 dtk |
+| `farm` / `tanam` / `panen` | 🌱 Kebun: tanam bibit → panen (3–12 menit) | — |
+| `beg` / `ngemis` | 🥺 Recehan receh | 2,5 mnt |
+| `rob @user` / `maling` | 😈 Maling koin (45% berhasil, gagal kena denda) | 10 mnt |
+| `inv` / `tas` | 🎒 Isi tas + nilai jual | — |
+| `sell <barang\|all>` / `jual` | 💰 Jual hasil buruan | — |
+| `shop` / `toko` | 🛒 Upgrade pancingan/beliung/kapak (Lv.1–5) | — |
 | `slots <taruhan>` | Slot machine | — |
 | `rps batu\|gunting\|kertas [taruhan]` | Suit lawan bot | — |
 | `tiket [buka\|tutup]` | Buka/tutup tiket bantuan (channel privat) | — |

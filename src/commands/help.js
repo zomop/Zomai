@@ -24,6 +24,7 @@ module.exports = {
         { name: '🎮 Mini games', value: '`slots <taruhan>`\n`rps batu|gunting|kertas [taruhan]`\n`trivia` — jawab di chat, menang 200 koin\n`ship @user` `rate @user`\n`8ball` `coinflip` `dice` `meme`', inline: false },
         { name: '🛠️ Utility', value: '`ping` `avatar` `serverinfo` `userinfo` `botinfo` `invite`', inline: false },
         { name: '🎫 Bantuan & verifikasi', value: '`tiket` — buka channel privat dengan staff\n`tiket tutup` — tutup tiket\n`verify` — ambil role ✅ Verified (atau klik tombol di #verify)', inline: false },
+        { name: '🌱 Game kehidupan', value: '`fish` / `mancing` — mancing (30 dtk)\n`mine` / `nambang` — nambang bijih (45 dtk)\n`chop` / `tebang` — nebang pohon (40 dtk)\n`farm tanam padi` → `farm panen` — kebun\n`beg` / `ngemis` — recehan (2,5 mnt)\n`rob @user` / `maling` — maling koin (10 mnt)\n`inv` `sell all` `shop` — tas, jual barang, upgrade alat', inline: false },
         { name: '🔊 Mode 24/7 (voice)', value: '`247` — Zomai masuk voice channel kamu & stay di sana terus\n`247 status` — cek status\n`247 keluar` — matiin\n_Butuh permission Connect + Speak di channel_', inline: false },
         { name: '🛡️ Moderasi', value: '`kick` `ban` `timeout` `clear` `warn` (butuh permission, khusus server)', inline: false },
       )
