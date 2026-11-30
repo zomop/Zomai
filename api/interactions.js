@@ -576,6 +576,15 @@ const HANDLERS = {
   pay: hNoEconomy,
   leaderboard: hNoEconomy,
   profile: hNoEconomy,
+  fish: hNoEconomy,
+  mine: hNoEconomy,
+  chop: hNoEconomy,
+  farm: hNoEconomy,
+  beg: hNoEconomy,
+  rob: hNoEconomy,
+  inv: hNoEconomy,
+  sell: hNoEconomy,
+  shop: hNoEconomy,
   banner: hNoEconomy,
   '247': () =>
     emb(

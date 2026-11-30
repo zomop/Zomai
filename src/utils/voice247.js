@@ -29,6 +29,7 @@ const store = new Store('data/vc247.json', { guilds: {} });
 
 const players = new Map(); // guildId → AudioPlayer
 const rejoinTimers = new Map(); // guildId → Timeout
+const monitors = new Map(); // guildId → Interval (cek kesehatan tiap menit)
 
 // 20ms stereo 16-bit 48kHz = 960 sample × 2 ch × 2 byte
 const FRAME_BYTES = 960 * 2 * 2;
@@ -67,6 +68,47 @@ function forget(guildId) {
     store.touch();
     store.flush().catch(() => {});
   }
+}
+
+/**
+ * Cek kesehatan tiap menit: kalau koneksi hilang / nggak ready / channel dihapus,
+ * langsung nyambung lagi. Ini yang bikin bot "nempel terus" walau putus sebentar.
+ */
+function startMonitor(guild, channelId) {
+  if (monitors.has(guild.id)) return;
+  const timer = setInterval(async () => {
+    if (!enabled(guild.id)) {
+      clearInterval(timer);
+      monitors.delete(guild.id);
+      return;
+    }
+    const connection = getVoiceConnection(guild.id);
+    if (connection && connection.state.status === VoiceConnectionStatus.Ready) return;
+
+    try {
+      const channel =
+        guild.channels.cache.get(channelId) || (await guild.channels.fetch(channelId).catch(() => null));
+      if (!channel) {
+        console.warn('[vc247] channel hilang, mode 24/7 dimatikan');
+        forget(guild.id);
+        clearInterval(timer);
+        monitors.delete(guild.id);
+        return;
+      }
+      await join(guild, channel);
+      console.log(`[vc247] ♻️ monitor: nyambung lagi ke #${channel.name}`);
+    } catch (e) {
+      console.warn('[vc247] monitor gagal nyambung:', e.message);
+    }
+  }, 60_000);
+  timer.unref?.();
+  monitors.set(guild.id, timer);
+}
+
+function stopMonitor(guildId) {
+  const t = monitors.get(guildId);
+  if (t) clearInterval(t);
+  monitors.delete(guildId);
 }
 
 function stopPlayer(guildId) {
@@ -160,6 +202,7 @@ async function join(guild, channel) {
   }
 
   playSilence(connection, guild.id);
+  startMonitor(guild, channel.id);
 
   connection.on(VoiceConnectionStatus.Disconnected, async () => {
     try {
@@ -188,6 +231,7 @@ async function join(guild, channel) {
 /** Keluar dari voice + matikan mode 24/7 */
 function leave(guildId) {
   clearRejoin(guildId);
+  stopMonitor(guildId);
   forget(guildId);
   stopPlayer(guildId);
   const connection = getVoiceConnection(guildId);
@@ -237,4 +281,4 @@ async function restore(client) {
   }
 }
 
-module.exports = { join, leave, status, restore, store, enabled, forget };
+module.exports = { join, leave, status, restore, store, enabled, forget, startMonitor };

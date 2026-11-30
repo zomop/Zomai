@@ -16,6 +16,7 @@ const { isOwner, ownerIds, addOwner } = require('../utils/owner');
 const { buildServer, createRoles, createChannels, createEmojis, seedMessages, ROLES, CATEGORIES, EMOJIS, SEP } = require('../utils/serverBlueprint');
 const { fmtDuration } = require('../utils/economy');
 const eco = require('../utils/economy');
+const bypass = require('../utils/bypass');
 const { openTicket } = require('../utils/tickets');
 
 const COLOR = 0x2b2d31;
@@ -71,7 +72,7 @@ const panelEmbed = (guildCount, tier) => {
       },
       {
         name: '🧰 Lainnya',
-        value: '`zomai dm` — kirim panel ini ke DM kamu\n`zomai say <pesan>` — pengumuman\n`zomai tiket` — buka tiket buat kamu\n`zomai bersih` — hapus channel duplikat kosong\n`zomai whoami` — cek ID kamu',
+        value: '`zomai dm` — kirim panel ini ke DM kamu\n`zomai say <pesan>` — pengumuman\n`zomai tiket` — buka tiket buat kamu\n`zomai bersih` — hapus channel duplikat kosong\n`zomai bypass` — ⚡ matikan/nyalakan cooldown (founder)\n`zomai whoami` — cek ID kamu',
         inline: false,
       },
       tier === 'founder'
@@ -200,6 +201,39 @@ module.exports = {
       }
       await addOwner(client, user.id);
       await priv.reply({ embeds: [new EmbedBuilder().setColor(0x57f287).setDescription(`✅ <@${user.id}> sekarang founder bot (akses tertinggi).`)] });
+      priv.autoCleanup();
+      return;
+    }
+
+    // ---------- bypass cooldown (khusus founder) ----------
+    if (['bypass', 'cd', 'nocd', 'bypasscd'].includes(aksi)) {
+      if (!founder) {
+        await priv.reply({ embeds: [new EmbedBuilder().setColor(0xed4245).setDescription('Cuma founder bot yang bisa atur bypass cooldown.')] });
+        priv.autoCleanup();
+        return;
+      }
+      const mode = isi.trim().toLowerCase();
+      const state = bypass.status();
+      let enabled = state.enabled;
+
+      if (['on', 'aktif', 'nyala', 'hidup'].includes(mode)) enabled = bypass.setEnabled(true);
+      else if (['off', 'mati', 'nonaktif'].includes(mode)) enabled = bypass.setEnabled(false);
+      else if (['status', 'cek'].includes(mode)) enabled = state.enabled;
+      else enabled = bypass.toggle();
+
+      await priv.reply({
+        embeds: [
+          new EmbedBuilder()
+            .setColor(enabled ? 0x57f287 : 0xed4245)
+            .setTitle(enabled ? '⚡ Bypass cooldown AKTIF' : '⏳ Bypass cooldown MATI')
+            .setDescription(
+              `Semua cooldown (daily, work, hunt, fish, mine, chop, farm, beg, rob) ` +
+                `${enabled ? '**nol** buat akun ini — spam seenaknya 😎' : 'kembali normal.'}\n\n` +
+                `Berlaku untuk: ${[...bypass.ids()].map(i => `\`${i}\``).join(', ')}\n\n` +
+                '`zomai bypass on` • `zomai bypass off` • `zomai bypass status`',
+            ),
+        ],
+      });
       priv.autoCleanup();
       return;
     }

@@ -74,6 +74,7 @@ try {
 // Muat data ekonomi + owner (awet via GitHub Actions / file lokal)
 const economy = require('./utils/economy');
 const owner = require('./utils/owner');
+const bypass = require('./utils/bypass');
 
 async function start() {
   try {
@@ -86,6 +87,12 @@ async function start() {
     await owner.init();
   } catch (e) {
     console.warn('⚠️ Data owner gagal dimuat:', e.message);
+  }
+  try {
+    await bypass.init();
+    console.log(`⚡ Bypass cooldown: ${bypass.enabled() ? 'aktif' : 'mati'}`);
+  } catch (e) {
+    console.warn('⚠️ Data bypass gagal dimuat:', e.message);
   }
   await client.login(config.token);
 }

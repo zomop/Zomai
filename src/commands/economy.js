@@ -5,6 +5,7 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const eco = require('../utils/economy');
 const banners = require('../utils/banners');
+const bypass = require('../utils/bypass');
 const { makePrivate } = require('../utils/private');
 const { errorEmbed } = require('../utils/embed');
 
@@ -37,7 +38,7 @@ async function balance(i) {
 
 async function daily(i) {
   const u = eco.getUser(scopeId(i), i.user.id);
-  const left = eco.cooldownLeft(u.daily, 24 * 3600 * 1000);
+  const left = eco.cooldownLeft(u.daily, 24 * 3600 * 1000, i.user.id);
   if (left > 0) return i.reply({ embeds: [errorEmbed(`Kamu sudah ambil daily. Coba lagi dalam **${eco.fmtDuration(left)}**.`)] });
 
   const yesterday = u.daily && Date.now() - u.daily < 48 * 3600 * 1000;
@@ -60,7 +61,7 @@ async function daily(i) {
 
 async function work(i) {
   const u = eco.getUser(scopeId(i), i.user.id);
-  const left = eco.cooldownLeft(u.work, 45 * 60 * 1000);
+  const left = eco.cooldownLeft(u.work, 45 * 60 * 1000, i.user.id);
   if (left > 0) return i.reply({ embeds: [errorEmbed(`Kamu masih capek 😴 Coba lagi dalam **${eco.fmtDuration(left)}**.`)] });
 
   if (!u.job) {
@@ -118,7 +119,7 @@ async function job(i) {
 
 async function hunt(i) {
   const u = eco.getUser(scopeId(i), i.user.id);
-  const left = eco.cooldownLeft(u.hunt, 30 * 1000);
+  const left = eco.cooldownLeft(u.hunt, 30 * 1000, i.user.id);
   if (left > 0) return i.reply({ embeds: [errorEmbed(`Hutan masih sepi... tunggu **${eco.fmtDuration(left)}**.`)] });
 
   const total = eco.ANIMALS.reduce((a, b) => a + b.chance, 0);
@@ -216,6 +217,7 @@ async function profile(i) {
   if ((u.stats?.commands || 0) >= 100) badges.push('⚡ Rajin');
   const member = i.guild?.members?.fetch ? await i.guild.members.fetch(target.id).catch(() => null) : null;
   if (member?.roles?.cache?.some?.(r => String(r.name || '').includes('Verified'))) badges.push('✅ Verified');
+  if (bypass.active(target.id)) badges.push('⚡ Bypass');
   if (!badges.length) badges.push('🌱 Pemula');
 
   const need = eco.levelCost(u.level);
