@@ -6,6 +6,7 @@ name: GitHub → Discord (staff log)
 
 on:
   push:
+    branches: [main]   # cuma push ke main (biar branch kerja nggak bisa dipakai buat nyepam staff-log)
   pull_request:
     types: [opened, reopened, closed, ready_for_review]
   issues:
