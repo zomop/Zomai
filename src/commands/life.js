@@ -167,7 +167,7 @@ async function farm(i) {
 
   // tanam
   if (['tanam', 'plant', 'semai'].includes(aksi)) {
-    const crop = life.CROPS[jenis];
+    const crop = life.cropById(jenis);
     if (!crop) {
       return priv.reply({ embeds: [errorEmbed(`Bibit **${jenis}** nggak ada. Pilihan: ${Object.keys(life.CROPS).map(k => `\`${k}\``).join(', ')}`)] });
     }
@@ -430,12 +430,13 @@ async function shop(i) {
   }
 
   const key = what.replace(/^(beli|buy)\s+/, '');
-  if (!life.TOOLS[key]) {
+  const tool = life.toolById(key);
+  if (!tool) {
     return priv.reply({ embeds: [errorEmbed(`Alat **${key}** nggak ada. Pilihan: \`rod\`, \`pick\`, \`axe\`.`)] });
   }
 
   const lvl = life.toolLevel(u, key);
-  if (lvl >= life.MAX_TOOL) return priv.reply({ embeds: [errorEmbed(`**${life.TOOLS[key].label}** kamu udah level maksimal (${life.MAX_TOOL}).`)] });
+  if (lvl >= life.MAX_TOOL) return priv.reply({ embeds: [errorEmbed(`**${tool.label}** kamu udah level maksimal (${life.MAX_TOOL}).`)] });
 
   const price = life.upgradePrice(lvl);
   if (u.coins < price) return priv.reply({ embeds: [errorEmbed(`Koin kurang. Butuh ${eco.coins(price)}, punya kamu ${eco.coins(u.coins)}.`)] });

@@ -193,7 +193,14 @@ module.exports = {
         priv.autoCleanup();
         return;
       }
-      const secret = process.env.OWNER_SECRET || process.env.SETUP_SECRET || 'zomai2026';
+      const secret = process.env.OWNER_SECRET || process.env.SETUP_SECRET || '';
+      if (!secret) {
+        await priv.reply({
+          embeds: [new EmbedBuilder().setColor(0xed4245).setDescription('Claim dimatikan: `OWNER_SECRET` / `SETUP_SECRET` belum diset di server bot.')],
+        });
+        priv.autoCleanup();
+        return;
+      }
       if (isi.trim() !== secret) {
         await priv.reply({ embeds: [new EmbedBuilder().setColor(0xed4245).setDescription('Kode salah.')] });
         priv.autoCleanup();
@@ -282,7 +289,11 @@ module.exports = {
       }
       if (interaction.__message) await interaction.__message.delete().catch(() => {});
       else await interaction.reply({ content: '📣 Dikirim.', ephemeral: true }).catch(() => {});
-      return interaction.channel.send({ embeds: [new EmbedBuilder().setColor(0x5865f2).setDescription(text).setFooter({ text: '📣 Pengumuman' })] });
+      const safe = text.slice(0, 3900); // batas deskripsi embed 4096
+      return interaction.channel.send({
+        embeds: [new EmbedBuilder().setColor(0x5865f2).setDescription(safe).setFooter({ text: '📣 Pengumuman' })],
+        allowedMentions: { parse: [] }, // jangan bisa ping @everyone lewat pengumuman
+      });
     }
 
     // ---------- bersihin duplikat (channel kosong dobel) ----------

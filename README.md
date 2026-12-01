@@ -230,6 +230,26 @@ Orang lain ngetik `zomai` → **nggak dibalas apa-apa**, dan command ini **nggak
 
 Build-nya **idempotent** — dijalankan berkali-kali nggak bikin dobel.
 
+## 🛡️ Keamanan endpoint
+
+Semua endpoint publik dijaga:
+
+| Endpoint | Perlindungan |
+|---|---|
+| `/api/setup` | `?secret=<SETUP_SECRET>` (constant-time compare) |
+| `/api/channels`, `/api/app-info` | `?secret=<SETUP_SECRET>` |
+| `/api/github-webhook` | HMAC `x-hub-signature-256` + **fail-closed** (kalau `GITHUB_WEBHOOK_SECRET` kosong, endpoint mati) + rate limit 20 pesan/menit + tolak replay |
+| `/api/interactions` | verifikasi Ed25519 dari Discord |
+| `/api/health` | cuma status ada/nggak (tanpa ID/token) |
+
+**Penting:** secret jangan pakai contoh di dokumentasi. Buat yang random, contoh:
+
+```bash
+openssl rand -hex 24   # → tempel ke env SETUP_SECRET / GITHUB_WEBHOOK_SECRET
+```
+
+Kalau `SETUP_SECRET`/`GITHUB_WEBHOOK_SECRET` sempat ke-commit atau ketulis di repo publik, **anggap bocor** → ganti & redeploy.
+
 ## 🔔 Notifikasi GitHub otomatis ke `#staff-log`
 
 Nggak perlu setting webhook manual. Workflow `.github/workflows/github-to-discord.yml` otomatis kirim ke Discord setiap:

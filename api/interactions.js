@@ -433,7 +433,7 @@ async function hSetupGithub(it) {
     `**Buka GitHub → repo → Settings → Webhooks → Add webhook**\n` +
       `• **Payload URL:**\n\`${hookUrl}\`\n` +
       `• **Content type:** \`application/json\`\n` +
-      `• **Secret:** \`zomaigh2026\`\n` +
+      `• **Secret:** \`<GITHUB_WEBHOOK_SECRET kamu>\` — pakai yang sama dengan env di Vercel (nggak ditampilkan di sini demi keamanan)\n` +
       `• **Events:** Pull requests, Pushes, Issues, Releases, Stars, Forks, Workflow runs\n\n` +
       `Setelah disimpan, PR di-merge / push / issue otomatis masuk ke <#${ch}>.`,
     0x5865f2,
@@ -669,7 +669,11 @@ async function cVerify(it, res) {
 async function createTicketChannel(guildId, user) {
   const allChannels = await api(`/guilds/${guildId}/channels`).catch(() => []);
   const channels = Array.isArray(allChannels) ? allChannels : [];
-  const name = `tiket-${String(user.username || 'user').toLowerCase()}`.slice(0, 90);
+  const safeUser = String(user.username || 'user')
+    .toLowerCase()
+    .replace(/[^a-z0-9-_]/g, '')
+    .slice(0, 40) || 'user';
+  const name = `tiket-${safeUser}`.slice(0, 90);
 
   const existing = channels.find(c => c.name === name && c.type === 0);
   if (existing) return { channel: existing, existing: true };

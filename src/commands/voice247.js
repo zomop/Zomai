@@ -9,6 +9,7 @@
 
 const { SlashCommandBuilder, EmbedBuilder, PermissionsBitField } = require('discord.js');
 const { errorEmbed } = require('../utils/embed');
+const ownerUtil = require('../utils/owner');
 const { makePrivate } = require('../utils/private');
 
 const COLOR = 0x5865f2;
@@ -82,6 +83,23 @@ module.exports = {
       return priv.reply({
         embeds: [errorEmbed('Masuk ke voice channel dulu, baru ketik `247`.')],
       });
+    }
+
+    // Kalau bot udah 24/7 di channel lain, cuma staff (Manage Server) / founder
+    // yang boleh mindahin. Member biasa nggak bisa "nyulik" bot.
+    const st = vc.status(i.guild.id);
+    if (st.active && st.channelId !== channel.id) {
+      const isStaff = Boolean(i.member?.permissions?.has?.(PermissionsBitField.Flags.ManageGuild));
+      const isFounder = await ownerUtil.isOwner(i.client, i.user.id).catch(() => false);
+      if (!isStaff && !isFounder) {
+        return priv.reply({
+          embeds: [
+            errorEmbed(
+              `Zomai sudah 24/7 di <#${st.channelId}>.\nCuma **staff** (punya izin *Manage Server*) yang bisa mindahin.`,
+            ),
+          ],
+        });
+      }
     }
 
     const me = i.guild.members.me || (await i.guild.members.fetchMe().catch(() => null));

@@ -10,6 +10,7 @@
 'use strict';
 
 const commands = require('./commands');
+const { checkSecret } = require('../src/utils/secrets');
 
 function send(res, code, obj) {
   if (res.headersSent) return;
@@ -30,9 +31,9 @@ function query(req) {
 
 async function handle(req, res) {
   const q = query(req);
-  const secret = process.env.SETUP_SECRET;
-  if (!secret || q.secret !== secret) {
-    return send(res, 401, { error: 'Unauthorized — tambahkan ?secret=<SETUP_SECRET> sesuai env di Vercel' });
+  const auth = checkSecret(req, 'SETUP_SECRET');
+  if (!auth.ok) {
+    return send(res, auth.code, { error: 'Unauthorized — tambahkan ?secret=<SETUP_SECRET> sesuai env di Vercel' });
   }
 
   const token = process.env.DISCORD_TOKEN;

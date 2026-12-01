@@ -38,7 +38,7 @@ Setiap kali kode di-push, Vercel otomatis build & deploy ulang.
 ### 2. Daftarkan slash command
 Buka di browser HP:
 ```
-https://zomai-bot-andre-dev4.vercel.app/api/setup?secret=zomai2026&guild=ISI_SERVER_ID
+https://zomai-bot-andre-dev4.vercel.app/api/setup?secret=SECRET_KAMU&guild=ISI_SERVER_ID
 ```
 Ganti `ISI_SERVER_ID` dengan ID server Discord kamu (klik kanan nama server → Copy Server ID).
 
@@ -62,7 +62,7 @@ Test: ketik `/ping` di Discord → bot balas Pong 🏓
 3. Buka GitHub repo → **Settings → Webhooks → Add webhook**:
    - **Payload URL:** tempel URL dari bot
    - **Content type:** `application/json`
-   - **Secret:** `zomaigh2026`
+   - **Secret:** isi dengan `GITHUB_WEBHOOK_SECRET` yang kamu buat sendiri (random, jangan pakai contoh)
    - **Events:** Pull requests, Pushes, Issues, Releases, Stars, Forks, Workflow runs
 4. Simpan. GitHub akan kirim test ping → di Discord muncul "✅ Webhook Terhubung".
 
@@ -112,6 +112,6 @@ Kalau bot crash, job berikutnya otomatis menyalakan ulang.
 |---|---|
 | `DISCORD_TOKEN` | token bot |
 | `CLIENT_ID` | `1573709992291475497` |
-| `SETUP_SECRET` | `zomai2026` (untuk `/api/setup`) |
-| `GITHUB_WEBHOOK_SECRET` | `zomaigh2026` |
+| `SETUP_SECRET` | **wajib random & panjang** (untuk `/api/setup`) — jangan pakai contoh |
+| `GITHUB_WEBHOOK_SECRET` | **wajib random & panjang** — kalau kosong, endpoint webhook mati (fail-closed) |
 | `GITHUB_CHANNEL_ID` | (isi kalau mau notifikasi GitHub) |

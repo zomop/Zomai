@@ -124,7 +124,16 @@ const fmtLeft = ms => {
   return m ? `${m} menit ${sec} detik` : `${sec} detik`;
 };
 
+/** Ambil isi objek cuma kalau key-nya beneran ada (cegah `__proto__` / `constructor`). */
+const own = (obj, key) => (Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : null);
+
+const cropById = key => own(CROPS, String(key || '').toLowerCase());
+const toolById = key => own(TOOLS, String(key || '').toLowerCase());
+
 module.exports = {
+  own,
+  cropById,
+  toolById,
   FISH,
   ORE,
   WOOD,

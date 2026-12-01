@@ -34,12 +34,36 @@ function readRawBody(req) {
   });
 }
 
+/**
+ * Verifikasi signature GitHub.
+ * GAGAL-TERTUTUP: kalau GITHUB_WEBHOOK_SECRET belum diset, semua request ditolak
+ * (sebelumnya justru dilewatkan → siapa pun bisa kirim pesan palsu).
+ */
 function verify(raw, sig) {
-  if (!SECRET) return true;
+  if (!SECRET) return false;
   if (!sig) return false;
   const expected = Buffer.from('sha256=' + crypto.createHmac('sha256', SECRET).update(raw).digest('hex'));
   const got = Buffer.from(String(sig));
   return expected.length === got.length && crypto.timingSafeEqual(expected, got);
+}
+
+// Pengaman tambahan: batasi jumlah pesan per menit + tolak replay signature yang sama
+const RATE = { windowStart: 0, count: 0, seen: new Map() };
+function rateLimited(sig) {
+  const now = Date.now();
+  if (now - RATE.windowStart > 60_000) {
+    RATE.windowStart = now;
+    RATE.count = 0;
+  }
+  RATE.count += 1;
+
+  // replay / dobel dalam 60 detik
+  if (sig) {
+    for (const [k, ts] of RATE.seen) if (now - ts > 60_000) RATE.seen.delete(k);
+    if (RATE.seen.has(sig)) return 'replay';
+    RATE.seen.set(sig, now);
+  }
+  return RATE.count > 20 ? 'rate' : null;
 }
 
 /**
@@ -102,8 +126,17 @@ const fields = (e, f) => {
 async function handle(req, res) {
   if (req.method !== 'POST') return sendJson(res, 405, { error: 'Method not allowed' });
 
+  if (!SECRET) {
+    return sendJson(res, 503, { error: 'GITHUB_WEBHOOK_SECRET belum diset — endpoint ini dimatikan sampai secret diisi.' });
+  }
+
   const raw = await readRawBody(req);
-  if (!verify(raw, req.headers['x-hub-signature-256'])) return sendJson(res, 401, { error: 'Invalid signature' });
+  const sig = req.headers['x-hub-signature-256'];
+  if (!verify(raw, sig)) return sendJson(res, 401, { error: 'Invalid signature' });
+
+  const limit = rateLimited(String(sig));
+  if (limit === 'replay') return sendJson(res, 200, { ok: true, skipped: 'duplikat' });
+  if (limit === 'rate') return sendJson(res, 429, { error: 'Too many requests' });
 
   let p;
   try {
