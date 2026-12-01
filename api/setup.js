@@ -9,8 +9,9 @@
  */
 'use strict';
 
+const crypto = require('crypto');
+
 const commands = require('./commands');
-const { checkSecret } = require('../src/utils/secrets');
 
 function send(res, code, obj) {
   if (res.headersSent) return;
@@ -27,6 +28,25 @@ function query(req) {
   } catch {
     return {};
   }
+}
+
+// --- secret check (constant-time) ---
+// Catatan: .vercelignore membuang folder src/, jadi helper ini di-inline per fungsi.
+function safeEqual(a, b) {
+  const A = Buffer.from(String(a ?? ''), 'utf8');
+  const B = Buffer.from(String(b ?? ''), 'utf8');
+  return A.length === B.length && crypto.timingSafeEqual(A, B);
+}
+function checkSecret(req, envName = 'SETUP_SECRET') {
+  const expected = process.env[envName] || '';
+  if (!expected) return { ok: false, code: 503, error: `${envName} belum diset di environment` };
+  let given = '';
+  try {
+    given = new URL(req.url || '/', 'http://x').searchParams.get('secret') || '';
+  } catch {}
+  given = String(req.headers?.['x-zomai-secret'] || given);
+  if (!given || !safeEqual(given, expected)) return { ok: false, code: 401, error: 'Unauthorized' };
+  return { ok: true };
 }
 
 async function handle(req, res) {
