@@ -91,6 +91,7 @@ class Store {
           const text = Buffer.from(body.content, 'base64').toString('utf8');
           this.data = { ...structuredClone(this.defaults), ...this._parse(text) };
           console.log(`[store] dimuat dari GitHub (${this.filePath})`);
+          this._maybeMigrate();
           return;
         }
         if (res.status !== 404) console.warn('[store] gagal ambil dari GitHub:', res.status);
@@ -104,9 +105,18 @@ class Store {
       if (fs.existsSync(local)) {
         this.data = { ...structuredClone(this.defaults), ...this._parse(fs.readFileSync(local, 'utf8')) };
         console.log(`[store] dimuat dari file lokal (${this.filePath})`);
+        this._maybeMigrate();
       }
     } catch (e) {
       console.warn('[store] gagal baca file lokal:', e.message);
+    }
+  }
+
+  /** File lama masih plaintext? tandai dirty biar timer berikutnya nulis versi terenkripsi. */
+  _maybeMigrate() {
+    if (this.encrypted === false && storageKey() && !this.blocked) {
+      console.log('[store] data masih plaintext → akan dienkripsi otomatis');
+      this.dirty = true;
     }
   }
 
