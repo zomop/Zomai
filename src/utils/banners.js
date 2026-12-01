@@ -52,13 +52,29 @@ function resolve(value) {
 
 const isUrl = v => /^https?:\/\/\S+$/i.test(String(v || '').trim());
 
+/** Host yang jelas internal / berbahaya buat di-fetch server (SSRF). */
+const BLOCKED_HOST =
+  /^(localhost|.*\.local|.*\.internal|.*\.localdomain|0\.0\.0\.0|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1\]?|\[?fd[0-9a-f]{2}:|\[?fe80:)/i;
+
+function isPublicUrl(raw) {
+  try {
+    const u = new URL(String(raw));
+    if (u.protocol !== 'https:') return false; // wajib HTTPS
+    if (BLOCKED_HOST.test(u.hostname)) return false;
+    return u.hostname.includes('.');
+  } catch {
+    return false;
+  }
+}
+
 const IMAGE_EXT = /\.(gif|png|jpe?g|webp|avif)(\?|#|$)/i;
 
 /** Cek URL gambar: HTTPS + kelihatan kayak gambar (tanpa perlu fetch). */
 function looksLikeImage(url) {
   try {
+    if (!isPublicUrl(url)) return false;
     const u = new URL(url);
-    if (!/^https?:$/.test(u.protocol)) return false;
+    if (!/^https:$/.test(u.protocol)) return false;
     return IMAGE_EXT.test(u.pathname) || /(tenor|giphy|discordapp|discord)/i.test(u.hostname);
   } catch {
     return false;
@@ -68,11 +84,14 @@ function looksLikeImage(url) {
 /** Coba fetch HEAD buat mastiin itu gambar (best effort, timeout 4 detik). */
 async function verifyImage(url) {
   try {
+    if (!isPublicUrl(url)) return { ok: false, reason: 'link harus HTTPS publik (bukan alamat internal)' };
     const res = await fetch(url, {
       method: 'GET',
+      redirect: 'manual', // jangan mau di-redirect ke alamat internal
       headers: { Range: 'bytes=0-1023', 'User-Agent': 'ZomaiBot/1.0' },
       signal: AbortSignal.timeout(4000),
     });
+    if (res.status >= 300 && res.status < 400) return { ok: false, reason: 'link redirect — pakai URL gambar langsung' };
     if (!res.ok && res.status !== 206) return { ok: false, reason: `HTTP ${res.status}` };
     const type = (res.headers.get('content-type') || '').toLowerCase();
     if (type && !type.startsWith('image/')) return { ok: false, reason: `bukan gambar (${type})` };
@@ -87,4 +106,4 @@ function listFor(user) {
   return LIST.map(b => ({ ...b, url: assetUrl(b.key), status: state(user, b) }));
 }
 
-module.exports = { LIST, DEFAULT, CDN, byKey, assetUrl, state, resolve, isUrl, looksLikeImage, verifyImage, listFor };
+module.exports = { LIST, DEFAULT, CDN, byKey, assetUrl, state, resolve, isUrl, isPublicUrl, looksLikeImage, verifyImage, listFor };

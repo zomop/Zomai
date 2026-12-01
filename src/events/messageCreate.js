@@ -7,7 +7,7 @@
  */
 'use strict';
 
-const { Events } = require('discord.js');
+const { Events, PermissionFlagsBits } = require('discord.js');
 const { createAdapter } = require('../utils/textAdapter');
 const { errorEmbed } = require('../utils/embed');
 const economy = require('../utils/economy');
@@ -126,6 +126,29 @@ module.exports = {
     const name = (ALIASES[rawName.toLowerCase()] || rawName.toLowerCase()).replace(/^[^\w-]+/, '');
     const command = client.commands.get(name);
     if (!command) return;
+
+    // Command yang di Discord dikunci permission (mis. ban/kick/clear) HARUS dicek juga
+    // di jalur pesan biasa. Kalau nggak, siapa pun bisa ngetik "ban @user".
+    const builders = Array.isArray(command.data) ? command.data : [command.data];
+    const builder =
+      builders.find(b => b?.name === name) ||
+      builders.find(b => (b?.toJSON?.()?.name || '') === name) ||
+      builders[0];
+    let need = null;
+    try {
+      need = builder?.toJSON ? builder.toJSON().default_member_permissions : builder?.default_member_permissions;
+    } catch {
+      need = null;
+    }
+    if (need && message.guild) {
+      const perms = message.member?.permissions;
+      const bits = BigInt(need);
+      const admin = perms?.has?.(PermissionFlagsBits.Administrator) ?? false;
+      if (!admin && !(perms?.has?.(bits) ?? false)) {
+        // senyap di chat umum, biar nggak ngasih tau "ada command rahasia"
+        return;
+      }
+    }
 
     // Anti-spam: maks 6 command / 10 detik, command sama maks 1x / 3 detik.
     // Diam aja (nggak balas) biar nggak jadi bahan spam juga.
