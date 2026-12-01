@@ -1,8 +1,8 @@
 {
   "users": {
     "1447164217978261628_1378952029640065045": {
-      "coins": 0,
-      "xp": 413,
+      "coins": 82,
+      "xp": 437,
       "level": 8,
       "job": "programmer",
       "daily": 1796003737282,
@@ -13,14 +13,16 @@
         "gambled": 99739,
         "won": 34299,
         "hunted": 23,
-        "commands": 224,
+        "commands": 226,
         "fished": 14,
-        "mined": 23
+        "mined": 24
       },
       "createdAt": 1795808690675,
       "banner": "galaxy",
       "owned": [],
-      "items": {},
+      "items": {
+        "berlian": 1
+      },
       "tools": {
         "rod": 2,
         "pick": 3,
@@ -28,7 +30,7 @@
       },
       "farm": null,
       "fish": 1796003606117,
-      "mine": 1796003704689
+      "mine": 1796092466297
     },
     "1522483505790193835_1378952029640065045": {
       "coins": 500,
