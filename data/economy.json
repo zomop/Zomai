@@ -2,7 +2,7 @@
   "users": {
     "1447164217978261628_1378952029640065045": {
       "coins": 82,
-      "xp": 437,
+      "xp": 461,
       "level": 8,
       "job": "programmer",
       "daily": 1796003737282,
@@ -13,7 +13,7 @@
         "gambled": 99739,
         "won": 34299,
         "hunted": 23,
-        "commands": 226,
+        "commands": 228,
         "fished": 14,
         "mined": 24
       },
