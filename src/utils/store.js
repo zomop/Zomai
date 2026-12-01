@@ -9,8 +9,48 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const API = 'https://api.github.com';
+
+/**
+ * Data ekonomi itu isinya ID Discord + saldo semua member, dan repo ini publik.
+ * Jadi file data dienkripsi (AES-256-GCM) pakai kunci turunan dari DISCORD_TOKEN —
+ * token itu udah ada di Actions sebagai secret, jadi nggak perlu secret baru.
+ * Kalau token nggak ada (dev lokal / test), tetap plaintext biar gampang debug.
+ */
+const SALT = 'zomai-store-v1';
+function storageKey() {
+  const tok = process.env.DISCORD_TOKEN || '';
+  if (!tok) return null;
+  return crypto.scryptSync(tok, SALT, 32);
+}
+
+function encryptJson(obj) {
+  const key = storageKey();
+  if (!key) return null;
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const body = Buffer.concat([cipher.update(JSON.stringify(obj), 'utf8'), cipher.final()]);
+  return JSON.stringify({
+    enc: 'v1',
+    kid: crypto.createHash('sha256').update(key).digest('hex').slice(0, 12),
+    iv: iv.toString('base64'),
+    tag: cipher.getAuthTag().toString('base64'),
+    data: body.toString('base64'),
+  });
+}
+
+/** Balikin objek, atau null kalau bukan format terenkripsi. Throw kalau gagal dekripsi. */
+function decryptJson(parsed) {
+  if (!parsed || parsed.enc !== 'v1') return null;
+  const key = storageKey();
+  if (!key) throw new Error('file data terenkripsi tapi DISCORD_TOKEN nggak ada');
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(parsed.iv, 'base64'));
+  decipher.setAuthTag(Buffer.from(parsed.tag, 'base64'));
+  const text = Buffer.concat([decipher.update(Buffer.from(parsed.data, 'base64')), decipher.final()]).toString('utf8');
+  return JSON.parse(text);
+}
 
 class Store {
   /**
@@ -49,7 +89,7 @@ class Store {
           const body = await res.json();
           this.sha = body.sha;
           const text = Buffer.from(body.content, 'base64').toString('utf8');
-          this.data = { ...structuredClone(this.defaults), ...JSON.parse(text) };
+          this.data = { ...structuredClone(this.defaults), ...this._parse(text) };
           console.log(`[store] dimuat dari GitHub (${this.filePath})`);
           return;
         }
@@ -62,12 +102,39 @@ class Store {
     try {
       const local = path.join(process.cwd(), this.filePath);
       if (fs.existsSync(local)) {
-        this.data = { ...structuredClone(this.defaults), ...JSON.parse(fs.readFileSync(local, 'utf8')) };
+        this.data = { ...structuredClone(this.defaults), ...this._parse(fs.readFileSync(local, 'utf8')) };
         console.log(`[store] dimuat dari file lokal (${this.filePath})`);
       }
     } catch (e) {
       console.warn('[store] gagal baca file lokal:', e.message);
     }
+  }
+
+  /** Parse isi file: plaintext JSON atau envelope terenkripsi. */
+  _parse(text) {
+    const parsed = JSON.parse(text);
+    try {
+      const dec = decryptJson(parsed);
+      if (dec) {
+        this.encrypted = true;
+        return dec;
+      }
+    } catch (e) {
+      // Kunci salah (token diganti?) → JANGAN timpa datanya.
+      this.blocked = true;
+      console.error('[store] GAGAL DEKRIPSI — penyimpanan dimatikan biar data nggak kehapus:', e.message);
+      return structuredClone(this.defaults);
+    }
+    this.encrypted = false;
+    return parsed;
+  }
+
+  /** Siapin isi file yang mau ditulis (terenkripsi kalau bisa). */
+  _snapshot() {
+    const enc = encryptJson(this.data);
+    if (!enc) return JSON.stringify(this.data, null, 2);
+    this.encrypted = true;
+    return enc;
   }
 
   touch() {
@@ -87,10 +154,14 @@ class Store {
   }
 
   async flush(force = false) {
+    if (this.blocked) {
+      console.error('[store] skip flush: data terkunci (dekripsi gagal).');
+      return;
+    }
     if (!this.dirty && !force) return;
     if (this.saving) return;
     this.saving = true;
-    const snapshot = JSON.stringify(this.data, null, 2);
+    const snapshot = this._snapshot();
     try {
       if (this.remote) {
         const res = await fetch(`${API}/repos/${this.repo}/contents/${this.filePath}`, {
