@@ -44,6 +44,27 @@ module.exports = {
     }
     const cmd = interaction.commandName;
 
+    // Sabuk pengaman kedua: cek izin beneran (bukan cuma setDefaultMemberPermissions,
+    // yang cuma berlaku buat slash — jalur pesan biasa dulu bisa nembus).
+    const NEED = {
+      kick: PermissionFlagsBits.KickMembers,
+      ban: PermissionFlagsBits.BanMembers,
+      timeout: PermissionFlagsBits.ModerateMembers,
+      clear: PermissionFlagsBits.ManageMessages,
+      warn: PermissionFlagsBits.ModerateMembers,
+    }[cmd];
+    if (NEED) {
+      const perms = interaction.member?.permissions;
+      const allowed =
+        perms?.has?.(PermissionFlagsBits.Administrator) || perms?.has?.(NEED);
+      if (!allowed) {
+        if (interaction.__message) return; // di chat biasa: diem aja
+        return interaction
+          .reply({ embeds: [errorEmbed('Kamu nggak punya izin buat command ini.')], ephemeral: true })
+          .catch(() => {});
+      }
+    }
+
     if (cmd === 'kick') {
       const user = interaction.options.getUser('user');
       const reason = interaction.options.getString('alasan') || 'Tidak ada alasan';
