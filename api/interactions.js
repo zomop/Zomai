@@ -531,7 +531,7 @@ async function hTicket(it) {
       existing ? 0xfee75c : 0x57f287,
     );
   } catch (e) {
-    return errEmb(e.message);
+    return errEmb('Gagal ambil data. Coba lagi sebentar lagi.');
   }
 }
 
@@ -741,13 +741,34 @@ async function cTicketOpen(it, res) {
       content: existing ? `🎫 Kamu sudah punya tiket: <#${channel.id}>` : `🎫 Tiket kamu sudah dibuka: <#${channel.id}>\nCuma kamu + staff yang bisa lihat channel itu.`,
     });
   } catch (e) {
-    return patchOriginal(it.token, { content: `❌ ${e.message}` });
+    return patchOriginal(it.token, { content: '❌ Gagal buka tiket. Coba lagi.' });
   }
 }
 
 async function cTicketClose(it, res) {
   const channelId = it.channel_id;
   const user = it.member?.user || it.user;
+
+  // Cuma pemilik tiket atau staff yang boleh nutup. Sebelumnya siapa pun yang
+  // bisa lihat channel-nya bisa ngehapus tiket orang lain.
+  let allowed = false;
+  try {
+    const perms = BigInt(it.member?.permissions || '0');
+    const MANAGE_CHANNELS = 1n << 4n;
+    const ADMINISTRATOR = 1n << 3n;
+    allowed = (perms & MANAGE_CHANNELS) !== 0n || (perms & ADMINISTRATOR) !== 0n;
+
+    if (!allowed) {
+      const ch = await api(`/channels/${channelId}`).catch(() => null);
+      const ow = Array.isArray(ch?.permission_overwrites) ? ch.permission_overwrites : [];
+      allowed = ow.some(o => o.type === 1 && o.id === user.id && (BigInt(o.allow || '0') & (1n << 10n)) !== 0n);
+    }
+  } catch {}
+
+  if (!allowed) {
+    return compReply(res, 'Cuma pemilik tiket atau staff yang bisa menutup tiket ini.');
+  }
+
   compReply(res, '🔒 Menutup tiket…');
 
   // catat ke #ticket-log kalau ada
@@ -779,8 +800,8 @@ async function handleComponent(it, res) {
     return compReply(res, 'Tombol ini sudah nggak dipakai.');
   } catch (e) {
     console.error('[zomai] component', id, e.message);
-    if (!res.headersSent) return compReply(res, `❌ Error: ${e.message}`);
-    return patchOriginal(it.token, { content: `❌ Error: ${e.message}` }).catch(() => {});
+    if (!res.headersSent) return compReply(res, '❌ Ada error. Coba lagi sebentar lagi.');
+    return patchOriginal(it.token, { content: '❌ Ada error. Coba lagi sebentar lagi.' }).catch(() => {});
   }
 }
 
@@ -790,7 +811,7 @@ async function handle(req, res) {
     await getPublicKey();
   } catch (e) {
     console.error('[zomai] gagal ambil public key:', e.message);
-    return send(res, 500, { error: 'Public key bot tidak bisa diambil', detail: e.message });
+    return send(res, 500, { error: 'Public key bot tidak bisa diambil' });
   }
 
   const raw = await readRawBody(req);
@@ -803,7 +824,7 @@ async function handle(req, res) {
     ok = verifySignature(PUBLIC_KEY, ts, raw, sig);
   } catch (e) {
     console.error('[zomai] verify', e.message);
-    return send(res, 401, { error: 'Signature verification failed', detail: e.message });
+    return send(res, 401, { error: 'Signature verification failed' });
   }
   if (!ok) return send(res, 401, { error: 'Invalid request signature' });
 
@@ -834,7 +855,7 @@ async function handle(req, res) {
       return reply(res, await handler(it), false);
     } catch (e) {
       console.error(`[zomai] /${name}:`, e.message);
-      return reply(res, errEmb(e.message || 'Terjadi error. Coba lagi nanti.'), true);
+      return reply(res, errEmb('Terjadi error. Coba lagi nanti.'), true);
     }
   }
 
@@ -846,7 +867,7 @@ async function handle(req, res) {
     await editOriginal(it.token, embed);
   } catch (e) {
     console.error(`[zomai] /${name}:`, e.message);
-    await editOriginal(it.token, errEmb(e.message || 'Terjadi error. Coba lagi nanti.')).catch(() => {});
+    await editOriginal(it.token, errEmb('Terjadi error. Coba lagi nanti.')).catch(() => {});
   }
 };
 

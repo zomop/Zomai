@@ -49,10 +49,34 @@ function checkSecret(req, envName = 'SETUP_SECRET') {
   return { ok: true };
 }
 
+// Lockout ringan: 8 percobaan salah / 10 menit per IP → 429 (anti brute-force secret)
+const FAILS = new Map();
+function ipOf(req) {
+  return String(req.headers?.['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+}
+function lockedOut(req) {
+  const rec = FAILS.get(ipOf(req));
+  return Boolean(rec && rec.until > Date.now());
+}
+function noteFail(req) {
+  const ip = ipOf(req);
+  const rec = FAILS.get(ip) || { n: 0, until: 0 };
+  rec.n += 1;
+  if (rec.n >= 8) {
+    rec.until = Date.now() + 10 * 60 * 1000;
+    rec.n = 0;
+  }
+  FAILS.set(ip, rec);
+  if (FAILS.size > 1000) FAILS.clear();
+}
+
 async function handle(req, res) {
   const q = query(req);
+  if (lockedOut(req)) return send(res, 429, { error: 'Terlalu banyak percobaan. Coba lagi nanti.' });
+
   const auth = checkSecret(req, 'SETUP_SECRET');
   if (!auth.ok) {
+    noteFail(req);
     return send(res, auth.code, { error: 'Unauthorized — tambahkan ?secret=<SETUP_SECRET> sesuai env di Vercel' });
   }
 

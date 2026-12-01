@@ -242,6 +242,11 @@ Semua endpoint publik dijaga:
 | `/api/interactions` | verifikasi Ed25519 dari Discord |
 | `/api/health` | cuma status ada/nggak (tanpa ID/token) |
 
+**Data pemain dienkripsi.** Isi `data/*.json` (ID Discord + saldo) disimpan sebagai
+AES-256-GCM dengan kunci turunan dari `DISCORD_TOKEN`, jadi repo publik cuma menampilkan
+ciphertext. Kalau `DISCORD_TOKEN` diganti, file lama nggak bisa dibuka — bot sengaja
+**menolak menulis** (biar data nggak ketimpa) sampai token lama dipakai lagi.
+
 **Penting:** secret jangan pakai contoh di dokumentasi. Buat yang random, contoh:
 
 ```bash

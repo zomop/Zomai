@@ -193,6 +193,14 @@ module.exports = {
         priv.autoCleanup();
         return;
       }
+      const fails = (global.__zomaiClaimFails ||= new Map());
+      const rec = fails.get(i.user.id);
+      if (rec && rec.until > Date.now()) {
+        await priv.reply({ embeds: [errorEmbed('Kebanyakan percobaan. Coba lagi nanti.')] }).catch(() => {});
+        priv.autoCleanup();
+        return;
+      }
+
       const secret = process.env.OWNER_SECRET || process.env.SETUP_SECRET || '';
       if (!secret) {
         await priv.reply({
@@ -202,10 +210,17 @@ module.exports = {
         return;
       }
       if (isi.trim() !== secret) {
+        // brute force? maksimal 5 salah / 15 menit per orang
+        const fails = (global.__zomaiClaimFails ||= new Map());
+        const rec = fails.get(i.user.id) || { n: 0, until: 0 };
+        rec.n += 1;
+        if (rec.n >= 5) rec.until = Date.now() + 15 * 60 * 1000;
+        fails.set(i.user.id, rec);
         await priv.reply({ embeds: [new EmbedBuilder().setColor(0xed4245).setDescription('Kode salah.')] });
         priv.autoCleanup();
         return;
       }
+      fails.delete(i.user.id);
       await addOwner(client, user.id);
       await priv.reply({ embeds: [new EmbedBuilder().setColor(0x57f287).setDescription(`✅ <@${user.id}> sekarang founder bot (akses tertinggi).`)] });
       priv.autoCleanup();
