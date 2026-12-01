@@ -109,8 +109,29 @@ async function send(embed, channelOverride) {
   if (!res.ok) console.error('[github-webhook] send failed', res.status, (await res.text().catch(() => '')).slice(0, 200));
 }
 
-let CH_OVERRIDE = null;
-const sendTo = (embed) => send(embed, CH_OVERRIDE);
+// Notifikasi ke channel kalau ada percobaan pakai signature salah (maks 1x / 30 menit)
+const ABUSE = { windowStart: 0, count: 0, lastNotice: 0 };
+async function noteRejected(reason) {
+  try {
+    const now = Date.now();
+    if (now - ABUSE.windowStart > 10 * 60_000) {
+      ABUSE.windowStart = now;
+      ABUSE.count = 0;
+    }
+    ABUSE.count += 1;
+    if (ABUSE.count < 3) return;
+    if (now - ABUSE.lastNotice < 30 * 60_000) return;
+    ABUSE.lastNotice = now;
+    await send({
+      title: '🛡️ Webhook GitHub ditolak',
+      description:
+        `Ada **${ABUSE.count}** percobaan kirim notifikasi dengan signature nggak cocok (${reason}).\n\n` +
+        'Kalau kamu baru ganti `GITHUB_WEBHOOK_SECRET`, samakan juga di **GitHub → repo → Settings → Webhooks → Secret**, lalu **Redeliver**.',
+      color: 0xfee75c,
+      timestamp: new Date().toISOString(),
+    });
+  } catch {}
+}
 
 const emb = (title, description, color, url) => {
   const e = { title, color, timestamp: new Date().toISOString() };
@@ -132,7 +153,10 @@ async function handle(req, res) {
 
   const raw = await readRawBody(req);
   const sig = req.headers['x-hub-signature-256'];
-  if (!verify(raw, sig)) return sendJson(res, 401, { error: 'Invalid signature' });
+  if (!verify(raw, sig)) {
+    await noteRejected(sig ? 'secret tidak cocok' : 'tanpa signature');
+    return sendJson(res, 401, { error: 'Invalid signature' });
+  }
 
   const limit = rateLimited(String(sig));
   if (limit === 'replay') return sendJson(res, 200, { ok: true, skipped: 'duplikat' });
@@ -150,7 +174,7 @@ async function handle(req, res) {
     q = Object.fromEntries(new URL(req.url || '/', 'http://x').searchParams.entries());
   } catch {}
   const channelOverride = /^\d{15,25}$/.test(q.channel || '') ? q.channel : null;
-  CH_OVERRIDE = channelOverride;
+  const sendTo = embed => send(embed, channelOverride);
   const repoFilter = (q.repo || '').trim().toLowerCase();
 
   const event = req.headers['x-github-event'];
@@ -212,6 +236,6 @@ module.exports = async (req, res) => {
     return await handle(req, res);
   } catch (e) {
     console.error('[github-webhook] fatal:', e);
-    return sendJson(res, 500, { error: 'Internal error', detail: e.message });
+    return sendJson(res, 500, { error: 'Internal error' });
   }
 };
