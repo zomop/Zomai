@@ -5,11 +5,13 @@
 'use strict';
 
 module.exports = (req, res) => {
+  // Jangan bocorin ID/channel — cukup status ada/nggak
   const env = {
     DISCORD_TOKEN: !!process.env.DISCORD_TOKEN,
-    CLIENT_ID: process.env.CLIENT_ID || null,
+    CLIENT_ID: !!process.env.CLIENT_ID,
     DISCORD_PUBLIC_KEY: process.env.DISCORD_PUBLIC_KEY ? 'set' : 'auto-fetch',
-    GITHUB_CHANNEL_ID: process.env.GITHUB_CHANNEL_ID || null,
+    GITHUB_CHANNEL_ID: !!process.env.GITHUB_CHANNEL_ID,
+    GITHUB_WEBHOOK_SECRET: !!process.env.GITHUB_WEBHOOK_SECRET,
     SETUP_SECRET: process.env.SETUP_SECRET ? 'set' : 'missing',
   };
   res.statusCode = 200;

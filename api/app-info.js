@@ -12,14 +12,14 @@ function send(res, code, obj) {
   res.end(JSON.stringify(obj, null, 2));
 }
 
+const { checkSecret } = require('../src/utils/secrets');
+
 const FLAG_MESSAGE_CONTENT = 1 << 18; // 262144
 const FLAG_MESSAGE_CONTENT_LIMITED = 1 << 19; // 524288
 
 async function handle(req, res) {
-  const url = new URL(req.url || '/', 'http://x');
-  if (url.searchParams.get('secret') !== process.env.SETUP_SECRET) {
-    return send(res, 401, { error: 'Unauthorized' });
-  }
+  const auth = checkSecret(req, 'SETUP_SECRET');
+  if (!auth.ok) return send(res, auth.code, { error: auth.error });
 
   const token = process.env.DISCORD_TOKEN;
   const headers = { Authorization: `Bot ${token}`, 'User-Agent': 'ZomaiBot/1.0' };

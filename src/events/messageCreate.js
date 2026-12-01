@@ -11,6 +11,7 @@ const { Events } = require('discord.js');
 const { createAdapter } = require('../utils/textAdapter');
 const { errorEmbed } = require('../utils/embed');
 const economy = require('../utils/economy');
+const ratelimit = require('../utils/ratelimit');
 const { scopeId } = require('../utils/scope');
 
 const PREFIXES = (process.env.PREFIX || '.')
@@ -125,6 +126,10 @@ module.exports = {
     const name = (ALIASES[rawName.toLowerCase()] || rawName.toLowerCase()).replace(/^[^\w-]+/, '');
     const command = client.commands.get(name);
     if (!command) return;
+
+    // Anti-spam: maks 6 command / 10 detik, command sama maks 1x / 3 detik.
+    // Diam aja (nggak balas) biar nggak jadi bahan spam juga.
+    if (ratelimit.limited(message.author.id, name)) return;
 
     const extraArg = ALIAS_ARGS[rawName.toLowerCase()];
     if (extraArg && args[0] !== extraArg) args.unshift(extraArg);

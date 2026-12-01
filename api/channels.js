@@ -13,11 +13,14 @@ function send(res, code, obj) {
   res.end(JSON.stringify(obj, null, 2));
 }
 
+const { checkSecret } = require('../src/utils/secrets');
+
 const TYPES = { 0: 'text', 2: 'voice', 4: 'category', 5: 'announcement', 13: 'stage', 15: 'forum', 16: 'media' };
 
 async function handle(req, res) {
   const url = new URL(req.url || '/', 'http://x');
-  if (url.searchParams.get('secret') !== process.env.SETUP_SECRET) return send(res, 401, { error: 'Unauthorized' });
+  const auth = checkSecret(req, 'SETUP_SECRET');
+  if (!auth.ok) return send(res, auth.code, { error: auth.error });
 
   const token = process.env.DISCORD_TOKEN;
   const h = { Authorization: `Bot ${token}`, 'User-Agent': 'ZomaiBot/1.0' };
