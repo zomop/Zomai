@@ -230,6 +230,26 @@ Orang lain ngetik `zomai` → **nggak dibalas apa-apa**, dan command ini **nggak
 
 Build-nya **idempotent** — dijalankan berkali-kali nggak bikin dobel.
 
+## 👑 Konten khusus Developer / Founder
+
+Buat pemilik bot (founder) — nggak bisa didapet orang lain:
+
+| Item | Harga jual | Drop |
+|---|---|---|
+| 🐉 Naga Zomai | 6.000 | 12% tiap `mancing` |
+| 🌌 Ikan Kosmik | 3.500 | 12% tiap `mancing` |
+| 🔷 Intan Dev | 9.000 | 12% tiap `nambang` |
+| 💠 Kristal Inti | 5.000 | 12% tiap `nambang` |
+| 🌿 Akar Dunia | 8.000 | 12% tiap `tebang` |
+| 🪵 Kayu Void | 4.200 | 12% tiap `tebang` |
+
+Plus 🌻 **Bunga Developer** — `farm tanam bunga_dev`, benih 2.500 → panen **18.000** (15 menit).
+
+Item DEV dapat **+bonus koin 250–600** waktu dapet, ditandai 🔒 di `inv`, dan bisa dijual normal.
+
+**Badge profil** (otomatis muncul): 👑 Founder • 🛠️ Developer • 🔒 Kolektor DEV • 🐉 Penjinak Naga.
+`zomai dev` → panel developer (harga item, koleksi, cara dapet). Panel ini **senyap** buat yang bukan founder.
+
 ## 🛡️ Keamanan endpoint
 
 Semua endpoint publik dijaga:

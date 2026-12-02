@@ -17,6 +17,7 @@ const { buildServer, createRoles, createChannels, createEmojis, seedMessages, RO
 const { fmtDuration } = require('../utils/economy');
 const eco = require('../utils/economy');
 const bypass = require('../utils/bypass');
+const life = require('../utils/life');
 const { openTicket } = require('../utils/tickets');
 
 const COLOR = 0x2b2d31;
@@ -342,6 +343,42 @@ module.exports = {
       });
       priv.autoCleanup();
       return;
+    }
+
+    // ---------- panel khusus developer/founder ----------
+    if (['dev', 'developer', 'devtools'].includes(aksi)) {
+      if (!founder) return; // diam total buat yang bukan founder
+
+      const u = eco.getUser(guild?.id || 'dm', user.id);
+      const items = life.bagList(u).filter(r => r.item.devOnly);
+      const daftarItem = items.length
+        ? items.map(r => `• ${r.item.name} × **${r.qty}** — ${eco.coins(r.item.value * r.qty)}`).join('\n')
+        : '_Belum punya. Mancing / nambang / tebang — 12% chance dapet item DEV._';
+
+      const semua = life.DEV_ALL.map(it => `• ${it.name} — **${eco.coins(it.value)}**`).join('\n');
+
+      return priv.reply({
+        embeds: [
+          new EmbedBuilder()
+            .setColor(0xf1c40f)
+            .setTitle('👑 Panel Developer — Zomai')
+            .setDescription(
+              `Akses tertinggi aktif untuk <@${user.id}>.\n` +
+                `Badge di profil: **👑 Founder** • **🛠️ Developer**${life.devCount(u) ? ' • **🔒 Kolektor DEV**' : ''}${
+                  (u.items?.dev_naga || 0) > 0 ? ' • **🐉 Penjinak Naga**' : ''
+                }\n` +
+                `Bypass cooldown: ${bypass.active(user.id) ? '**AKTIF ⚡**' : '_mati_ (nyalain: `zomai bypass`)'}`,
+            )
+            .addFields(
+              { name: '🔒 Item DEV kamu', value: daftarItem.slice(0, 900), inline: false },
+              { name: '💠 Harga item DEV', value: semua, inline: false },
+              { name: '🌻 Kebun DEV', value: '`farm tanam bunga_dev` — benih **2.500** → panen **18.000** (15 menit)', inline: false },
+              { name: '📌 Cara dapet', value: 'Tiap `mancing` / `nambang` / `tebang` ada **12%** chance dapet item DEV (+bonus koin 250–600).', inline: false },
+            )
+            .setFooter({ text: 'zomai dev • panel ini cuma muncul buat founder bot' })
+            .setTimestamp(),
+        ],
+      });
     }
 
     if (aksi === 'tiket' || aksi === 'ticket') {

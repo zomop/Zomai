@@ -6,9 +6,11 @@ module.exports = {
     .setDescription('❓ Daftar semua command'),
   async execute(interaction) {
     const p = (process.env.PREFIX || '.').split(',')[0].trim() || '.';
+    const ownerUtil = require('../utils/owner');
+    const isDev = await ownerUtil.isOwner(interaction.client, interaction.user?.id).catch(() => false);
 
     const embed = new EmbedBuilder()
-      .setColor(0x5865F2)
+      .setColor(isDev ? 0xf1c40f : 0x5865F2)
       .setTitle('❓ Zomai Bot — Help')
       .setDescription(
         `Bisa pakai **slash** (\`/roblox\`) **atau tanpa slash** cukup ketik nama command-nya.\n` +
@@ -27,6 +29,20 @@ module.exports = {
         { name: '🌱 Game kehidupan', value: '`fish` / `mancing` — mancing (30 dtk)\n`mine` / `nambang` — nambang bijih (45 dtk)\n`chop` / `tebang` — nebang pohon (40 dtk)\n`farm tanam padi` → `farm panen` — kebun\n`beg` / `ngemis` — recehan (2,5 mnt)\n`rob @user` / `maling` — maling koin (10 mnt)\n`inv` `sell all` `shop` — tas, jual barang, upgrade alat', inline: false },
         { name: '🔊 Mode 24/7 (voice)', value: '`247` — Zomai masuk voice channel kamu & stay di sana terus\n`247 status` — cek status\n`247 keluar` — matiin\n_Butuh permission Connect + Speak di channel_', inline: false },
         { name: '🛡️ Moderasi', value: '`kick` `ban` `timeout` `clear` `warn` (butuh permission, khusus server)', inline: false },
+        ...(isDev
+          ? [
+              {
+                name: '👑 Khusus Developer (cuma kamu)',
+                value:
+                  '`zomai dev` — panel developer: item DEV, harga, badge\n' +
+                  '`mancing` / `nambang` / `tebang` — **12% chance** dapet item DEV (nilai 3.500–9.000)\n' +
+                  '`farm tanam bunga_dev` — 🌻 Bunga Developer: benih 2.500 → panen **18.000**\n' +
+                  '`zomai bypass` — matiin cooldown semua game\n' +
+                  '`profile` — badge 👑 Founder • 🛠️ Developer • 🔒 Kolektor DEV • 🐉 Penjinak Naga',
+                inline: false,
+              },
+            ]
+          : []),
       )
       .setFooter({ text: `Prefix default: ${p} • Zomai Bot v2.0` })
       .setTimestamp();

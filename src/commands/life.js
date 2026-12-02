@@ -20,10 +20,14 @@ const { errorEmbed } = require('../utils/embed');
 const { makePrivate } = require('../utils/private');
 const { scopeId } = require('../utils/scope');
 const bypass = require('../utils/bypass');
+const ownerUtil = require('../utils/owner');
 
 const C = 0x57f287;
 const GOLD = 0xf1c40f;
 const RED = 0xed4245;
+
+/** Founder/developer bot? (buat item & badge khusus DEV) */
+const isDevUser = (i) => ownerUtil.isOwner(i.client, i.user?.id).catch(() => false);
 
 const bypassNote = uid => (bypass.active(uid) ? '\n⚡ **Bypass cooldown aktif** — nggak nunggu apa-apa, gas terus.' : '');
 
@@ -36,8 +40,12 @@ async function fish(i) {
   if (left > 0) return i.reply({ embeds: [errorEmbed(`Pancingan masih di air 😅 Tunggu **${eco.fmtDuration(left)}**.`)] });
 
   const lvl = life.toolLevel(u, 'rod');
-  const item = life.roll(life.FISH, lvl);
-  const coinBonus = Math.floor((20 + Math.random() * 30) * life.valueMultiplier(lvl));
+  const dev = await isDevUser(i);
+  const devDrop = dev && Math.random() < life.DEV_DROP;
+  const item = devDrop ? life.rollDev('fish') : life.roll(life.FISH, lvl);
+  const coinBonus = devDrop
+    ? 250 + Math.floor(Math.random() * 250)
+    : Math.floor((20 + Math.random() * 30) * life.valueMultiplier(lvl));
   u.fish = Date.now();
   u.stats.fished = (u.stats.fished || 0) + 1;
   life.addItem(u, item);
@@ -48,8 +56,8 @@ async function fish(i) {
   return i.reply({
     embeds: [
       new EmbedBuilder()
-        .setColor(rare ? GOLD : C)
-        .setTitle(rare ? '🎣 WOW! Dapet yang langka!' : '🎣 Mancing')
+        .setColor(devDrop ? 0xf1c40f : rare ? GOLD : C)
+        .setTitle(devDrop ? '🔒 ITEM DEV! Naga dari dasar laut' : rare ? '🎣 WOW! Dapet yang langka!' : '🎣 Mancing')
         .setDescription(
           `Kamu menarik **${item.name}** (${eco.coins(item.value)} kalau dijual)\n` +
             `💵 Bonus langsung: **${eco.coins(coinBonus)}**\n\n` +
@@ -70,8 +78,12 @@ async function mine(i) {
   if (left > 0) return i.reply({ embeds: [errorEmbed(`Belum kuat ngangkat beliung 🥵 Tunggu **${eco.fmtDuration(left)}**.`)] });
 
   const lvl = life.toolLevel(u, 'pick');
-  const item = life.roll(life.ORE, lvl);
-  const coinBonus = Math.floor((25 + Math.random() * 40) * life.valueMultiplier(lvl));
+  const dev = await isDevUser(i);
+  const devDrop = dev && Math.random() < life.DEV_DROP;
+  const item = devDrop ? life.rollDev('mine') : life.roll(life.ORE, lvl);
+  const coinBonus = devDrop
+    ? 300 + Math.floor(Math.random() * 300)
+    : Math.floor((25 + Math.random() * 40) * life.valueMultiplier(lvl));
   u.mine = Date.now();
   u.stats.mined = (u.stats.mined || 0) + 1;
   life.addItem(u, item);
@@ -82,8 +94,8 @@ async function mine(i) {
   return i.reply({
     embeds: [
       new EmbedBuilder()
-        .setColor(rare ? GOLD : C)
-        .setTitle(rare ? '⛏️ JACKPOT! Bijih langka!' : '⛏️ Nambang')
+        .setColor(devDrop ? 0xf1c40f : rare ? GOLD : C)
+        .setTitle(devDrop ? '🔒 BIJIH DEV! Cuma developer yang bisa nemu' : rare ? '⛏️ JACKPOT! Bijih langka!' : '⛏️ Nambang')
         .setDescription(
           `Kamu menemukan **${item.name}** (${eco.coins(item.value)} kalau dijual)\n` +
             `💵 Bonus langsung: **${eco.coins(coinBonus)}**\n\n` +
@@ -104,8 +116,12 @@ async function chop(i) {
   if (left > 0) return i.reply({ embeds: [errorEmbed(`Kapaknya masih nempel di pohon 🪓 Tunggu **${eco.fmtDuration(left)}**.`)] });
 
   const lvl = life.toolLevel(u, 'axe');
-  const item = life.roll(life.WOOD, lvl);
-  const coinBonus = Math.floor((18 + Math.random() * 35) * life.valueMultiplier(lvl));
+  const dev = await isDevUser(i);
+  const devDrop = dev && Math.random() < life.DEV_DROP;
+  const item = devDrop ? life.rollDev('chop') : life.roll(life.WOOD, lvl);
+  const coinBonus = devDrop
+    ? 280 + Math.floor(Math.random() * 280)
+    : Math.floor((18 + Math.random() * 35) * life.valueMultiplier(lvl));
   u.chop = Date.now();
   u.stats.chopped = (u.stats.chopped || 0) + 1;
   life.addItem(u, item);
@@ -116,8 +132,8 @@ async function chop(i) {
   return i.reply({
     embeds: [
       new EmbedBuilder()
-        .setColor(rare ? GOLD : C)
-        .setTitle(rare ? '🪓 Kayu legendaris!' : '🪓 Nebang Pohon')
+        .setColor(devDrop ? 0xf1c40f : rare ? GOLD : C)
+        .setTitle(devDrop ? '🔒 KAYU DEV! Pohon dari dimensi lain' : rare ? '🪓 Kayu legendaris!' : '🪓 Nebang Pohon')
         .setDescription(
           `Kamu dapat **${item.name}** (${eco.coins(item.value)} kalau dijual)\n` +
             `💵 Bonus langsung: **${eco.coins(coinBonus)}**\n\n` +
@@ -142,8 +158,10 @@ async function farm(i) {
   if (['status', 'cek', 'lihat'].includes(aksi)) {
     const st = life.farmReady(u);
     if (!st.planted) {
+      const dev = await isDevUser(i);
       const daftar = Object.entries(life.CROPS)
-        .map(([k, c]) => `• \`farm tanam ${k}\` — ${c.name} | benih ${eco.coins(c.seed)} → panen ${eco.coins(c.reward)} (${c.minutes} menit)`)
+        .filter(([, c]) => !c.devOnly || dev)
+        .map(([k, c]) => `• \`farm tanam ${k}\` — ${c.name}${c.devOnly ? ' 🔒DEV' : ''} | benih ${eco.coins(c.seed)} → panen ${eco.coins(c.reward)} (${c.minutes} menit)`)
         .join('\n');
       return priv.reply({
         embeds: [
@@ -168,6 +186,9 @@ async function farm(i) {
   // tanam
   if (['tanam', 'plant', 'semai'].includes(aksi)) {
     const crop = life.cropById(jenis);
+    if (crop && crop.devOnly && !(await isDevUser(i))) {
+      return priv.reply({ embeds: [errorEmbed(`Bibit **${jenis}** nggak ada. Ketik \`kebun\` buat lihat daftar.`)] });
+    }
     if (!crop) {
       return priv.reply({ embeds: [errorEmbed(`Bibit **${jenis}** nggak ada. Pilihan: ${Object.keys(life.CROPS).map(k => `\`${k}\``).join(', ')}`)] });
     }
@@ -339,15 +360,18 @@ async function inv(i) {
   }
 
   const desc = rows
-    .map(r => `${r.item.name} × **${r.qty}** — ${eco.coins(r.item.value * r.qty)} (\`sell ${r.id}\`)`)
+    .map(r => `${r.item.devOnly ? '🔒 ' : ''}${r.item.name} × **${r.qty}** — ${eco.coins(r.item.value * r.qty)} (\`sell ${r.id}\`)`)
     .join('\n');
+  const devItems = life.devCount(u);
 
   return priv.reply({
     embeds: [
       new EmbedBuilder()
         .setColor(GOLD)
         .setTitle('🎒 Tas kamu')
-        .setDescription(`${desc}\n\n**Total nilai: ${eco.coins(life.bagValue(u))}**\n\nJual semua: \`sell all\``)
+        .setDescription(
+          `${desc}\n\n**Total nilai: ${eco.coins(life.bagValue(u))}**${devItems ? `\n🔒 Item DEV: **${devItems}** (khusus founder)` : ''}\n\nJual semua: \`sell all\``,
+        )
         .setFooter({ text: `Kapasitas: ${rows.reduce((a, r) => a + r.qty, 0)} barang` }),
     ],
   }).then(() => priv.autoCleanup(60 * 1000));
@@ -419,12 +443,18 @@ async function shop(i) {
     .join('\n');
 
   if (!what || ['lihat', 'list', 'daftar'].includes(what)) {
+    const dev = await isDevUser(i);
+    const seksiDev = dev
+      ? '\n\n**🔒 Khusus Developer**\n' +
+        life.DEV_ALL.map(it => `• ${it.name} — ${eco.coins(it.value)} (drop 12% tiap mancing/nambang/tebang)`).join('\n') +
+        `\n• 🌻 Bunga Developer — benih ${eco.coins(2500)} → panen ${eco.coins(18000)} (\`farm tanam bunga_dev\`)`
+      : '';
     return priv.reply({
       embeds: [
         new EmbedBuilder()
-          .setColor(C)
-          .setTitle('🛒 Toko Alat')
-          .setDescription(`${daftar}\n\nTiap level: **+20% hasil** dan **+12% peluang barang langka**.\nSaldo kamu: **${eco.coins(u.coins)}**`),
+          .setColor(dev ? 0xf1c40f : C)
+          .setTitle(dev ? '🛒 Toko Alat — 👑 mode developer' : '🛒 Toko Alat')
+          .setDescription(`${daftar}\n\nTiap level: **+20% hasil** dan **+12% peluang barang langka**.\nSaldo kamu: **${eco.coins(u.coins)}**${seksiDev}`),
       ],
     }).then(() => priv.autoCleanup(60 * 1000));
   }
