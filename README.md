@@ -247,8 +247,16 @@ Plus 🌻 **Bunga Developer** — `farm tanam bunga_dev`, benih 2.500 → panen 
 
 Item DEV dapat **+bonus koin 250–600** waktu dapet, ditandai 🔒 di `inv`, dan bisa dijual normal.
 
-**Badge profil** (otomatis muncul): 👑 Founder • 🛠️ Developer • 🔒 Kolektor DEV • 🐉 Penjinak Naga.
-`zomai dev` → panel developer (harga item, koleksi, cara dapet). Panel ini **senyap** buat yang bukan founder.
+**Badge profil** (otomatis muncul, pakai **ikon PNG**): 👑 Founder • 🛠️ Developer • 🔒 Kolektor DEV • 🐉 Penjinak Naga.
+
+`zomai dev` → panel developer + **hadiah founder**: otomatis dikasih **1 item DEV tiap jenis** (sekali). Mau lagi: `zomai dev isi`.
+Panel ini **senyap** buat yang bukan founder.
+
+### 🏅 Badge PNG (bukan emoji teks)
+- Ikonnya file PNG 128×128 transparan di `assets/badges/`: `founder.png`, `developer.png`, `collector.png`, `naga.png`.
+- Di-upload jadi **application emoji** bot → muncul di semua server & DM sebagai gambar, jadi kelihatan kayak ikon game.
+- Otomatis dipasang waktu bot online (6 detik setelah ready), atau manual: `zomai badges` (khusus founder).
+- Kalau belum sempat ke-upload, bot otomatis balik ke emoji teks — profil nggak pernah rusak.
 
 ## 🛡️ Keamanan endpoint
 
@@ -379,8 +387,9 @@ Kartu profil isinya: **banner GIF yang gerak**, avatar, level + XP bar, koin, pe
 
 ![preview banner](assets/banners/preview.png)
 
-- File GIF ada di `assets/banners/`, dibuat sendiri lewat `python3 tools/make-banners.py` (Python standar + ImageMagick).
-- Disajikan lewat CDN jsDelivr (`cdn.jsdelivr.net/gh/zomop/Zomai@main/assets/banners/*.gif`) supaya Discord bisa memutarnya. Mau CDN sendiri? Set `BANNER_CDN`.
+- File GIF ada di `assets/banners/`, **dibuat sendiri**: art dasar hasil generate, lalu dianimasikan lewat ImageMagick (`tools/animate-banners.sh`) — efek zoom-in halus + sapuan cahaya yang jalan, 480×120, 16–18 frame, loop mulus.
+- Generasi lama (gradasi prosedural) masih ada di `tools/make-banners.py`.
+- Disajikan lewat CDN jsDelivr (`cdn.jsdelivr.net/gh/zomop/Zomai@main/assets/banners/*.gif`) supaya Discord bisa memutarnya. Mau CDN sendiri? Set `BANNER_CDN`. Ganti isi GIF → naikin `BANNER_VER` biar cache Discord/CDN ke-refresh.
 - Semua balasan **privat**: slash = ephemeral, chat biasa = pesan bot + pesan pemicu dihapus otomatis.
 
 ## 💰 Ekonomi & game ala owo

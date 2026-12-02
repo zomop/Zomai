@@ -26,7 +26,10 @@ const DEFAULT = 'neon';
 
 const byKey = key => LIST.find(b => b.key === String(key || '').toLowerCase()) || null;
 
-const assetUrl = key => `${CDN}/${key}.gif`;
+// Versi cache: naikin angka ini tiap kali file GIF diganti biar CDN nggak nyangkut versi lama
+const VER = process.env.BANNER_VER || '2';
+
+const assetUrl = key => `${CDN}/${key}.gif?v=${VER}`;
 
 /** status: 'free' (boleh langsung pakai), 'owned' (sudah dibeli), 'buy' (perlu beli), 'level' (kurang level) */
 function state(user, banner) {

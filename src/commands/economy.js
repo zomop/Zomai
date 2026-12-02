@@ -8,6 +8,7 @@ const banners = require('../utils/banners');
 const bypass = require('../utils/bypass');
 const ownerUtil = require('../utils/owner');
 const life = require('../utils/life');
+const badgesUtil = require('../utils/badges');
 const { makePrivate } = require('../utils/private');
 const { errorEmbed } = require('../utils/embed');
 
@@ -27,7 +28,10 @@ async function balance(i) {
   const isDev = await ownerUtil.isOwner(i.client, target.id).catch(() => false);
   const embed = new EmbedBuilder()
     .setColor(isDev ? 0xf1c40f : C)
-    .setAuthor({ name: `${isDev ? '👑 ' : ''}${target.username}`, iconURL: target.displayAvatarURL() })
+    .setAuthor({
+      name: `${isDev ? (await badgesUtil.badge(i.client, 'founder')).trim() + ' ' : ''}${target.username}`,
+      iconURL: target.displayAvatarURL(),
+    })
     .setTitle('💰 Dompet')
     .addFields(
       { name: '🪙 Koin', value: eco.coins(u.coins), inline: true },
@@ -220,9 +224,9 @@ async function profile(i) {
   const devItems = life.devCount(u);
 
   const badges = [];
-  if (isDev) badges.push('👑 Founder', '🛠️ Developer');
-  if (devItems > 0) badges.push('🔒 Kolektor DEV');
-  if ((u.items?.dev_naga || 0) > 0) badges.push('🐉 Penjinak Naga');
+  if (isDev) badges.push(`${await badgesUtil.badge(i.client, 'founder')} Founder`, `${await badgesUtil.badge(i.client, 'developer')} Developer`);
+  if (devItems > 0) badges.push(`${await badgesUtil.badge(i.client, 'collector')} Kolektor DEV`);
+  if ((u.items?.dev_naga || 0) > 0) badges.push(`${await badgesUtil.badge(i.client, 'naga')} Penjinak Naga`);
   if ((u.streak || 0) >= 7) badges.push('🔥 Streak 7+');
   if ((u.coins || 0) >= 10000) badges.push('💰 Sultan');
   if (rank === 1) badges.push('🏆 #1 Server');
@@ -243,7 +247,7 @@ async function profile(i) {
   const embed = new EmbedBuilder()
     .setColor(isDev ? 0xf1c40f : active.color)
     .setAuthor({ name: `Kartu Profil • ${target.username}`, iconURL: avatar || undefined })
-    .setTitle(`${isDev ? '👑 DEV • ' : ''}⭐ Level ${u.level}  •  ${eco.coins(u.coins)}`)
+    .setTitle(`${isDev ? 'DEV • ' : ''}⭐ Level ${u.level}  •  ${eco.coins(u.coins)}`)
     .setDescription(
       `\`${eco.xpBar(u)}\` ${u.xp}/${need} XP${rank ? `  •  🏅 Peringkat **#${rank}**` : ''}\n` +
         `${badges.join('   ')}`,

@@ -16,6 +16,19 @@ module.exports = {
       .then(ids => ids.size && console.log(`👑 Owner: ${[...ids].join(', ')}`))
       .catch(() => {});
 
+    // 🏅 Badge PNG: pastikan emoji aplikasi udah ke-upload (sekali, diam-diam)
+    setTimeout(() => {
+      const badges = require('../utils/badges');
+      badges
+        .install(client)
+        .then(r => {
+          if (!r.ok) return;
+          const baru = r.hasil.filter(h => h.status.includes('baru'));
+          if (baru.length) console.log(`🏅 Badge PNG dipasang: ${baru.map(b => b.name).join(', ')}`);
+        })
+        .catch(() => {});
+    }, 6000);
+
     // Mode 24/7 voice: masuk lagi ke channel yang disimpan (kalau ada)
     setTimeout(() => {
       try {
