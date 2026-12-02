@@ -6,6 +6,8 @@ const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const eco = require('../utils/economy');
 const banners = require('../utils/banners');
 const bypass = require('../utils/bypass');
+const ownerUtil = require('../utils/owner');
+const life = require('../utils/life');
 const { makePrivate } = require('../utils/private');
 const { errorEmbed } = require('../utils/embed');
 
@@ -14,22 +16,25 @@ const C = 0x2ecc71;
 const { scopeId } = require('../utils/scope');
 
 function userRow(id, u) {
-  return `**#${id}** <@${u.id}> — ${eco.coins(u.coins)} • Lv.${u.level}`;
+  const crown = u.__dev ? '👑 ' : '';
+  return `**#${id}** ${crown}<@${u.id}> — ${eco.coins(u.coins)} • Lv.${u.level}`;
 }
 
 async function balance(i) {
   const target = i.options.getUser('user') || i.user;
   const u = eco.getUser(scopeId(i), target.id);
   const job = u.job && eco.JOBS[u.job] ? eco.JOBS[u.job].label : '_Belum kerja_';
+  const isDev = await ownerUtil.isOwner(i.client, target.id).catch(() => false);
   const embed = new EmbedBuilder()
-    .setColor(C)
-    .setAuthor({ name: target.username, iconURL: target.displayAvatarURL() })
+    .setColor(isDev ? 0xf1c40f : C)
+    .setAuthor({ name: `${isDev ? '👑 ' : ''}${target.username}`, iconURL: target.displayAvatarURL() })
     .setTitle('💰 Dompet')
     .addFields(
       { name: '🪙 Koin', value: eco.coins(u.coins), inline: true },
       { name: '⭐ Level', value: `${u.level} (${u.xp}/${eco.levelCost(u.level)} XP)`, inline: true },
       { name: '💼 Pekerjaan', value: job, inline: true },
       { name: '📊 Progres', value: eco.xpBar(u), inline: false },
+      ...(isDev ? [{ name: '👑 Status', value: '**Founder & Developer** bot ini', inline: false }] : []),
     )
     .setFooter({ text: 'Ketik: daily, work, hunt, slots, bet • atau pakai /daily' })
     .setTimestamp();
@@ -190,7 +195,9 @@ async function pay(i) {
 }
 
 async function leaderboard(i) {
+  const ownerUtil = require('../utils/owner');
   const rows = eco.top(scopeId(i), 10);
+  for (const r of rows) r.__dev = await ownerUtil.isOwner(i.client, r.id).catch(() => false);
   if (!rows.length) return i.reply({ embeds: [errorEmbed('Belum ada data. Ketik `daily` untuk mulai!')] });
   const medals = ['🥇', '🥈', '🥉'];
   const desc = rows.map((u, idx) => `${medals[idx] || `**${idx + 1}.**`} <@${u.id}> — ${eco.coins(u.coins)} • Lv.${u.level}`).join('\n');
@@ -209,7 +216,13 @@ async function profile(i) {
   const idx = rows.findIndex(r => r.id === target.id);
   const rank = idx >= 0 ? idx + 1 : null;
 
+  const isDev = await ownerUtil.isOwner(i.client, target.id).catch(() => false);
+  const devItems = life.devCount(u);
+
   const badges = [];
+  if (isDev) badges.push('👑 Founder', '🛠️ Developer');
+  if (devItems > 0) badges.push('🔒 Kolektor DEV');
+  if ((u.items?.dev_naga || 0) > 0) badges.push('🐉 Penjinak Naga');
   if ((u.streak || 0) >= 7) badges.push('🔥 Streak 7+');
   if ((u.coins || 0) >= 10000) badges.push('💰 Sultan');
   if (rank === 1) badges.push('🏆 #1 Server');
@@ -228,9 +241,9 @@ async function profile(i) {
   } catch {}
 
   const embed = new EmbedBuilder()
-    .setColor(active.color)
+    .setColor(isDev ? 0xf1c40f : active.color)
     .setAuthor({ name: `Kartu Profil • ${target.username}`, iconURL: avatar || undefined })
-    .setTitle(`⭐ Level ${u.level}  •  ${eco.coins(u.coins)}`)
+    .setTitle(`${isDev ? '👑 DEV • ' : ''}⭐ Level ${u.level}  •  ${eco.coins(u.coins)}`)
     .setDescription(
       `\`${eco.xpBar(u)}\` ${u.xp}/${need} XP${rank ? `  •  🏅 Peringkat **#${rank}**` : ''}\n` +
         `${badges.join('   ')}`,
@@ -242,10 +255,13 @@ async function profile(i) {
       { name: '🏹 Buruan', value: `${u.stats?.hunted || 0}`, inline: true },
       { name: '🎲 Taruhan', value: `${u.stats?.gambled || 0}`, inline: true },
       { name: '🗓️ Main sejak', value: `<t:${Math.floor((u.createdAt || Date.now()) / 1000)}:R>`, inline: true },
+      { name: '🎒 Barang', value: `${Object.values(u.items || {}).reduce((a, b) => a + b, 0)} item`, inline: true },
+      { name: '💎 Nilai tas', value: eco.coins(life.bagValue(u)), inline: true },
+      { name: '🔒 Item DEV', value: devItems ? `**${devItems}** (khusus founder)` : '—', inline: true },
     )
     .setThumbnail(avatar || null)
     .setImage(active.url) // GIF banner → gerak di Discord
-    .setFooter({ text: `Banner: ${active.emoji} ${active.label} • ganti: banner <nama> • ${banners.LIST.length} pilihan` })
+    .setFooter({ text: `Banner: ${active.emoji} ${active.label} • Badge: ${badges.length} • ganti banner: banner <nama>` })
     .setTimestamp();
 
   await priv.reply({ embeds: [embed] });
