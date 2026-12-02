@@ -18,7 +18,9 @@ const { fmtDuration } = require('../utils/economy');
 const eco = require('../utils/economy');
 const bypass = require('../utils/bypass');
 const life = require('../utils/life');
+const badgesUtil = require('../utils/badges');
 const { openTicket } = require('../utils/tickets');
+const { errorEmbed } = require('../utils/embed');
 
 const COLOR = 0x2b2d31;
 const AUTO_DELETE_MS = 30000;
@@ -73,7 +75,7 @@ const panelEmbed = (guildCount, tier) => {
       },
       {
         name: '🧰 Lainnya',
-        value: '`zomai dm` — kirim panel ini ke DM kamu\n`zomai say <pesan>` — pengumuman\n`zomai tiket` — buka tiket buat kamu\n`zomai bersih` — hapus channel duplikat kosong\n`zomai bypass` — ⚡ matikan/nyalakan cooldown (founder)\n`zomai whoami` — cek ID kamu',
+        value: '`zomai dm` — kirim panel ini ke DM kamu\n`zomai say <pesan>` — pengumuman\n`zomai tiket` — buka tiket buat kamu\n`zomai bersih` — hapus channel duplikat kosong\n`zomai bypass` — ⚡ matikan/nyalakan cooldown (founder)\n`zomai whoami` — cek ID kamu\n`zomai badges` — pasang ulang badge PNG',
         inline: false,
       },
       tier === 'founder'
@@ -345,11 +347,39 @@ module.exports = {
       return;
     }
 
+    // ---------- badge PNG (application emoji) ----------
+    if (['badges', 'badge'].includes(aksi)) {
+      if (!founder) return;
+      const hasil = await badgesUtil.install(client);
+      if (!hasil.ok) {
+        return priv.reply({ embeds: [errorEmbed(`Gagal pasang badge: ${hasil.reason}`)] });
+      }
+      const baris = hasil.hasil.map(h => `• \`${h.name}\` — ${h.status}`).join('\n');
+      return priv.reply({
+        embeds: [
+          new EmbedBuilder()
+            .setColor(0xf1c40f)
+            .setTitle('🏅 Badge PNG dipasang')
+            .setDescription(`${baris}\n\nSekarang \`profile\` pakai ikon PNG, bukan emoji teks.`)
+            .setFooter({ text: 'zomai badges • bisa diulang kapan aja' }),
+        ],
+      });
+    }
+
     // ---------- panel khusus developer/founder ----------
     if (['dev', 'developer', 'devtools'].includes(aksi)) {
       if (!founder) return; // diam total buat yang bukan founder
 
       const u = eco.getUser(guild?.id || 'dm', user.id);
+
+      // 🎁 hadiah founder: 1 item DEV tiap jenis, sekali otomatis
+      const isiUlang = ['isi', 'give', 'gift'].includes(String(isi || '').toLowerCase());
+      if (!u.devGiftAt || isiUlang) {
+        for (const item of life.DEV_ALL) life.addItem(u, item, 1);
+        u.devGiftAt = Date.now();
+        eco.store.touch();
+      }
+
       const items = life.bagList(u).filter(r => r.item.devOnly);
       const daftarItem = items.length
         ? items.map(r => `• ${r.item.name} × **${r.qty}** — ${eco.coins(r.item.value * r.qty)}`).join('\n')
@@ -370,6 +400,11 @@ module.exports = {
                 `Bypass cooldown: ${bypass.active(user.id) ? '**AKTIF ⚡**' : '_mati_ (nyalain: `zomai bypass`)'}`,
             )
             .addFields(
+              {
+                name: '🎁 Hadiah founder',
+                value: isiUlang ? 'Dikasih **1 item DEV tiap jenis** lagi ✅' : 'Kamu dapat **1 item DEV tiap jenis** (sekali). Mau lagi: `zomai dev isi`',
+                inline: false,
+              },
               { name: '🔒 Item DEV kamu', value: daftarItem.slice(0, 900), inline: false },
               { name: '💠 Harga item DEV', value: semua, inline: false },
               { name: '🌻 Kebun DEV', value: '`farm tanam bunga_dev` — benih **2.500** → panen **18.000** (15 menit)', inline: false },
