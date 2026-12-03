@@ -5,6 +5,9 @@ Bot Discord multifungsi: cek Roblox, cek GitHub, sync notifikasi GitHub, moderas
 
 ## ✨ Fitur
 
+> 📊 Mau laporan lengkap semua yang udah dibangun (fitur, hasil uji keamanan, todo)? Lihat **[PROGRESS.md](PROGRESS.md)**.
+
+
 ### 🎮 Roblox
 | Command | Deskripsi |
 |---|---|
