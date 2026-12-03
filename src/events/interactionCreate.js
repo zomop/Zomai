@@ -15,7 +15,9 @@ module.exports = {
     }
 
     try {
-      await command.execute(interaction);
+      // Bungkus biar balasan slash juga ikut gaya visual (ikon + kartu PNG)
+      const target = require('../utils/visual').wrap(interaction, interaction.client);
+      await command.execute(target);
     } catch (error) {
       console.error(`[interaction] ${interaction.commandName}:`, error);
       const msg = { embeds: [errorEmbed('Terjadi error saat menjalankan command ini. Coba lagi nanti.')], ephemeral: true };
