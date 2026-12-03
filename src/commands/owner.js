@@ -441,37 +441,41 @@ module.exports = {
           )
           .setFooter({ text: 'zomai preview • mode: ' + visual.mode() });
 
-        // 🃏 Kartu dirender jadi PNG: embed nggak bisa dikasih background, jadi
-        // kalau client pakai tema transparan wallpaper server nembus ke dalam kartu.
-        const cards = require('../utils/card');
-        const { AttachmentBuilder } = require('discord.js');
-        const files = [];
-        const siap = visual.render({ embeds: kartu }).embeds; // emoji → ikon + gaya teks
-        for (let i = 0; i < siap.length; i++) {
-          try {
-            files.push(new AttachmentBuilder(cards.renderEmbed(siap[i]), { name: `zomai-${i + 1}.png` }));
-          } catch (e) {
-            console.warn('[preview] kartu gagal dirender:', e.message);
+        const semua = visual.render({ embeds: kartu }).embeds.map(e => ({ ...e, color: visual.vivid(e.color) }));
+
+        // batas Discord: maks 10 embed DAN 6000 karakter per pesan
+        const ukuran = e =>
+          (e.title || '').length +
+          (e.description || '').length +
+          (e.author?.name || '').length +
+          (e.footer?.text || '').length +
+          (e.fields || []).reduce((a, f) => a + f.name.length + f.value.length, 0);
+
+        const kelompok = [];
+        let kini = [];
+        let kiniLen = 0;
+        for (const e of semua) {
+          const l = ukuran(e);
+          if (kini.length >= 10 || (kiniLen + l > 5200 && kini.length)) {
+            kelompok.push(kini);
+            kini = [];
+            kiniLen = 0;
           }
+          kini.push(e);
+          kiniLen += l;
         }
-        if (!files.length) return priv.reply({ embeds: [legend] });
+        if (kini.length) kelompok.push(kini);
 
-        const judul =
-          '🎨 **Preview visual pixel** — kartu di bawah ini dibuat dari output asli command, ' +
-          'cuma dirender jadi gambar biar tampilannya sama di HP, web, dan server mana pun.\n' +
-          `Ikon: **${new Set(Object.values(visual.MAP)).size}** jenis • **${Object.keys(visual.MAP).length}** emoji dipetakan • mode: **${visual.mode()}**`;
-        const catatan = belumAda ? '\n⏳ Ikon lagi dipasang — kalau masih emoji biasa, coba lagi ~1 menit.' : '';
-
-        for (let i = 0; i < files.length; i += 5) {
-          const grup = files.slice(i, i + 5);
-          const payload = { files: grup };
-          if (i === 0) {
-            payload.content = judul + catatan;
+        let pertama = true;
+        for (const grup of kelompok) {
+          const payload = { embeds: grup };
+          if (pertama) {
             await priv.reply(payload);
+            pertama = false;
             continue;
           }
           const msg = await interaction.channel?.send(payload).catch(() => null);
-          if (msg) setTimeout(() => msg.delete().catch(() => {}), 180000).unref?.();
+          if (msg) setTimeout(() => msg.delete().catch(() => {}), 120000).unref?.();
         }
         return;
       } catch (e) {

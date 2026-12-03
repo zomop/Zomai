@@ -46,7 +46,8 @@ jobs:
           CLIENT_ID: ${{ secrets.CLIENT_ID }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PORT: "3000"
-          VISUAL_MODE: founder   # ikon pixel: cuma owner yang lihat (ganti ke "all" kalau udah oke)
+          VISUAL_MODE: all       # ikon pixel buat semua orang (off | founder | all)
+          VISUAL_CARDS: "0"      # "1" = balasan dirender jadi gambar PNG (default: embed biasa)
         run: timeout --signal=TERM 20700 node src/index.js || true
 
       - name: Sambungin run berikutnya (biar bot nggak mati)

@@ -282,6 +282,21 @@ async function forUser(client, userId) {
 }
 
 
+
+/** Naikin kontras warna aksen embed: yang terlalu gelap dicampur ke putih. */
+function vivid(color) {
+  const n = typeof color === 'number' ? color : Number(color);
+  if (!Number.isFinite(n)) return color;
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+  if (luma >= 96) return n;
+  const f = 0.42;
+  const campur = v => Math.round(v + (255 - v) * f);
+  return (campur(r) << 16) | (campur(g) << 8) | campur(b);
+}
+
 /**
  * Terapkan gaya visual ke satu payload (emoji→ikon + kartu PNG).
  * Dipakai `private.js` dan pembungkus interaction, jadi semua command kena.
@@ -292,6 +307,11 @@ async function decorate(payload, client, userId) {
   if (!(await forUser(client, userId))) return payload;
   await refresh(client);
   const styled = render(payload);
+  if (Array.isArray(styled.embeds)) {
+    styled.embeds = styled.embeds.map(e => ({ ...e, color: vivid(e.color) }));
+  }
+  // Kartu PNG cuma kalau diminta eksplisit (VISUAL_CARDS=1) — default: embed biasa.
+  if (String(process.env.VISUAL_CARDS || '') !== '1') return styled;
   try {
     const { toPayload } = require('./card');
     const { AttachmentBuilder } = require('discord.js');
@@ -323,4 +343,4 @@ function wrap(interaction, client) {
   return interaction;
 }
 
-module.exports = { MAP, mode, refresh, install, tag, str, style, render, forUser, decorate, wrap, DIR };
+module.exports = { MAP, mode, refresh, install, tag, str, style, vivid, render, forUser, decorate, wrap, DIR };
