@@ -65,8 +65,7 @@ const interaction = {
 (async () => {
   await require(path.join(ROOT, 'src', 'utils', 'economy')).init();
   await client.commands.get('owner').execute(interaction);
-  const payload = sent[sent.length - 1] || {};
-  const embeds = (payload.embeds || []).map(e => (e && e.data ? e.data : e));
+  const embeds = sent.flatMap(p => p.embeds || []).map(e => (e && e.data ? e.data : e));
   const out = process.env.OUT || '/tmp/preview.json';
   fs.writeFileSync(out, JSON.stringify({ emojis: idOf, embeds }, null, 1));
   console.log('dump →', out, '|', embeds.length, 'embed');
