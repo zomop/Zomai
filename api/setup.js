@@ -18,6 +18,8 @@ function send(res, code, obj) {
   res.statusCode = code;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   res.end(JSON.stringify(obj, null, 2));
 }
 
@@ -71,13 +73,14 @@ function noteFail(req) {
 }
 
 async function handle(req, res) {
+  if (req.method !== 'GET' && req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' });
   const q = query(req);
   if (lockedOut(req)) return send(res, 429, { error: 'Terlalu banyak percobaan. Coba lagi nanti.' });
 
   const auth = checkSecret(req, 'SETUP_SECRET');
   if (!auth.ok) {
     noteFail(req);
-    return send(res, auth.code, { error: 'Unauthorized — tambahkan ?secret=<SETUP_SECRET> sesuai env di Vercel' });
+    return send(res, auth.code, { error: auth.error === 'Unauthorized' ? 'Unauthorized' : auth.error });
   }
 
   const token = process.env.DISCORD_TOKEN;
@@ -96,7 +99,10 @@ async function handle(req, res) {
       body: JSON.stringify(commands),
     });
     const body = await r.json().catch(() => ({}));
-    if (!r.ok) return send(res, 500, { ok: false, status: r.status, error: body.message || body });
+    if (!r.ok) {
+      console.error('[setup] discord menolak:', r.status, JSON.stringify(body).slice(0, 200));
+      return send(res, 500, { ok: false, error: 'Discord menolak pendaftaran command' });
+    }
 
     const host = req.headers['x-forwarded-host'] || req.headers.host || '';
     return send(res, 200, {
@@ -109,7 +115,8 @@ async function handle(req, res) {
       catatan: 'Tempel interactions_endpoint_url ke Discord Developer Portal → General Information → Interactions Endpoint URL.',
     });
   } catch (e) {
-    return send(res, 500, { ok: false, error: e.message });
+    console.error('[setup] fetch gagal:', e.message);
+    return send(res, 500, { ok: false, error: 'Internal error' });
   }
 }
 
@@ -118,6 +125,6 @@ module.exports = async (req, res) => {
     return await handle(req, res);
   } catch (e) {
     console.error('[setup] fatal:', e);
-    return send(res, 500, { error: 'Internal error', detail: e.message });
+    return send(res, 500, { error: 'Internal error' });
   }
 };
