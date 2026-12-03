@@ -351,6 +351,190 @@ def book(d):
         d.rectangle([20, y, 26, y + 2], fill=PALETTE['W'])
 
 
+def gear(d):
+    d.ellipse([6, 6, 26, 26], fill=PALETTE['S'])
+    for a in range(0, 360, 45):
+        import math
+        cx, cy = 16 + 11 * math.cos(math.radians(a)), 16 + 11 * math.sin(math.radians(a))
+        d.rectangle([cx - 2.5, cy - 2.5, cx + 2.5, cy + 2.5], fill=PALETTE['S'])
+    d.ellipse([11, 11, 21, 21], fill=PALETTE['N'])
+    d.ellipse([14, 14, 18, 18], fill=PALETTE['W'])
+
+
+def folder(d):
+    d.polygon([(3, 8), (12, 8), (15, 12), (28, 12), (28, 25), (3, 25)], fill=PALETTE['O'])
+    d.rectangle([3, 12, 28, 25], fill=PALETTE['Y'])
+    d.rectangle([3, 12, 28, 15], fill=PALETTE['O'])
+
+
+def doc(d):
+    d.polygon([(6, 3), (20, 3), (26, 9), (26, 29), (6, 29)], fill=PALETTE['W'])
+    d.polygon([(20, 3), (26, 9), (20, 9)], fill=PALETTE['S'])
+    for y in (13, 17, 21, 25):
+        d.rectangle([10, y, 22, y + 1], fill=PALETTE['S'])
+
+
+def arrow(d):
+    d.rectangle([5, 13, 20, 19], fill=PALETTE['C'])
+    d.polygon([(18, 7), (28, 16), (18, 25)], fill=PALETTE['C'])
+    d.rectangle([5, 14, 20, 16], fill=PALETTE['W'])
+
+
+def speech(d):
+    rounded(d, [3, 6, 29, 22], 5, PALETTE['W'])
+    d.polygon([(9, 21), (9, 28), (16, 21)], fill=PALETTE['W'])
+    for x in (9, 14, 19, 24):
+        d.rectangle([x, 13, x + 2, 15], fill=PALETTE['N'])
+
+
+def face(d):
+    d.ellipse([4, 4, 28, 28], fill=PALETTE['Y'])
+    d.rectangle([10, 11, 13, 16], fill=PALETTE['K'])
+    d.rectangle([19, 11, 22, 16], fill=PALETTE['K'])
+    d.arc([10, 13, 22, 25], 10, 170, fill=PALETTE['K'], width=2)
+    d.arc([9, 15, 15, 22], 0, 180, fill=PALETTE['O'], width=2)
+
+
+def face_sad(d):
+    d.ellipse([4, 4, 28, 28], fill=PALETTE['Y'])
+    d.rectangle([10, 11, 13, 16], fill=PALETTE['K'])
+    d.rectangle([19, 11, 22, 16], fill=PALETTE['K'])
+    d.arc([10, 19, 22, 29], 190, 350, fill=PALETTE['K'], width=2)
+
+
+def heart(d):
+    d.ellipse([4, 7, 17, 20], fill=PALETTE['R'])
+    d.ellipse([15, 7, 28, 20], fill=PALETTE['R'])
+    d.polygon([(5, 16), (27, 16), (16, 29)], fill=PALETTE['R'])
+    d.ellipse([8, 10, 12, 14], fill=PALETTE['W'])
+
+
+def flower(d):
+    for a in range(0, 360, 72):
+        import math
+        cx, cy = 16 + 7 * math.cos(math.radians(a)), 13 + 7 * math.sin(math.radians(a))
+        d.ellipse([cx - 5, cy - 5, cx + 5, cy + 5], fill=PALETTE['R'])
+    d.ellipse([12, 9, 20, 17], fill=PALETTE['Y'])
+    d.rectangle([15, 17, 17, 29], fill=PALETTE['G'])
+    d.ellipse([8, 20, 14, 25], fill=PALETTE['G'])
+
+
+def tree(d):
+    d.rectangle([13, 18, 19, 30], fill=PALETTE['O'])
+    d.ellipse([4, 6, 20, 22], fill=PALETTE['G'])
+    d.ellipse([12, 2, 28, 18], fill=PALETTE['G'])
+    d.ellipse([9, 12, 25, 26], fill=PALETTE['G'])
+    d.ellipse([8, 8, 16, 16], fill=PALETTE['E'])
+
+
+def moon(d):
+    d.ellipse([4, 4, 28, 28], fill=PALETTE['Y'])
+    d.ellipse([11, 1, 33, 23], fill=PALETTE['N'])
+    d.ellipse([6, 20, 9, 23], fill=PALETTE['S'])
+
+
+def sun(d):
+    d.ellipse([9, 9, 23, 23], fill=PALETTE['Y'])
+    for a in range(0, 360, 45):
+        import math
+        x1 = 16 + 12 * math.cos(math.radians(a)); y1 = 16 + 12 * math.sin(math.radians(a))
+        x2 = 16 + 15 * math.cos(math.radians(a)); y2 = 16 + 15 * math.sin(math.radians(a))
+        d.line([(x1, y1), (x2, y2)], fill=PALETTE['O'], width=2)
+
+
+def tag(d):
+    d.polygon([(4, 4), (18, 4), (28, 14), (16, 26), (4, 14)], fill=PALETTE['C'])
+    d.ellipse([9, 8, 15, 14], fill=PALETTE['W'])
+    d.ellipse([10, 9, 14, 13], fill=PALETTE['N'])
+
+
+def building(d):
+    d.rectangle([5, 8, 27, 29], fill=PALETTE['S'])
+    d.rectangle([3, 5, 29, 9], fill=PALETTE['W'])
+    for y in (12, 17):
+        for x in (8, 13, 18, 23):
+            d.rectangle([x, y, x + 3, y + 3], fill=PALETTE['C'])
+    d.rectangle([13, 23, 19, 29], fill=PALETTE['N'])
+
+
+def food(d):
+    # garpu
+    for x in (5, 9, 13):
+        d.rectangle([x, 3, x + 2, 13], fill=PALETTE['S'])
+    d.rectangle([5, 12, 15, 15], fill=PALETTE['S'])
+    d.rectangle([8, 15, 12, 29], fill=PALETTE['S'])
+    # sendok
+    d.ellipse([18, 3, 28, 13], fill=PALETTE['W'])
+    d.rectangle([21, 12, 25, 29], fill=PALETTE['W'])
+
+
+def hand(d):
+    rounded(d, [7, 12, 25, 29], 4, PALETTE['Y'])
+    for x in (9, 13, 17, 21):
+        d.rectangle([x, 6, x + 2, 15], fill=PALETTE['Y'])
+    d.rectangle([7, 17, 10, 24], fill=PALETTE['O'])
+
+
+def ball(d):
+    d.ellipse([4, 4, 28, 28], fill=PALETTE['W'])
+    d.ellipse([4, 4, 28, 28], fill=None, outline=PALETTE['N'], width=2)
+    d.arc([4, 4, 28, 28], 120, 240, fill=PALETTE['R'], width=3)
+    d.arc([4, 4, 28, 28], 300, 420, fill=PALETTE['C'], width=3)
+
+
+def bug(d):
+    d.ellipse([8, 10, 24, 28], fill=PALETTE['R'])
+    d.rectangle([15, 10, 17, 28], fill=PALETTE['K'])
+    d.ellipse([10, 4, 22, 15], fill=PALETTE['K'])
+    d.rectangle([12, 7, 14, 10], fill=PALETTE['W'])
+    d.rectangle([18, 7, 20, 10], fill=PALETTE['W'])
+    for y, dx in ((13, 3), (18, 2), (23, 3)):
+        d.line([(9, y), (9 - dx, y - 3)], fill=PALETTE['K'], width=2)
+        d.line([(23, y), (23 + dx, y - 3)], fill=PALETTE['K'], width=2)
+    d.line([(14, 5), (11, 1)], fill=PALETTE['K'], width=2)
+    d.line([(18, 5), (21, 1)], fill=PALETTE['K'], width=2)
+
+
+def globe(d):
+    d.ellipse([4, 4, 28, 28], fill=PALETTE['C'])
+    d.ellipse([11, 8, 21, 16], fill=PALETTE['G'])
+    d.ellipse([7, 17, 15, 24], fill=PALETTE['G'])
+    d.ellipse([17, 19, 26, 25], fill=PALETTE['G'])
+    d.arc([4, 4, 28, 28], 0, 360, fill=PALETTE['W'], width=2)
+
+
+def dot(d):
+    d.ellipse([7, 7, 25, 25], fill=PALETTE['W'])
+    d.ellipse([12, 12, 20, 20], fill=PALETTE['S'])
+
+
+def device(d):
+    rounded(d, [3, 5, 29, 21], 3, PALETTE['N'])
+    d.rectangle([6, 8, 26, 18], fill=PALETTE['C'])
+    d.rectangle([12, 21, 20, 24], fill=PALETTE['S'])
+    d.rectangle([8, 24, 24, 27], fill=PALETTE['S'])
+
+
+def scissors(d):
+    d.line([(7, 5), (23, 24)], fill=PALETTE['S'], width=3)
+    d.line([(25, 5), (9, 24)], fill=PALETTE['S'], width=3)
+    d.ellipse([3, 21, 12, 29], fill=None, outline=PALETTE['R'], width=2)
+    d.ellipse([20, 21, 29, 29], fill=None, outline=PALETTE['R'], width=2)
+
+
+def paw(d):
+    d.ellipse([9, 15, 23, 29], fill=PALETTE['W'])
+    for cx, cy in ((7, 6), (13, 3), (19, 3), (25, 6)):
+        d.ellipse([cx, cy, cx + 6, cy + 8], fill=PALETTE['W'])
+    d.ellipse([13, 20, 19, 26], fill=PALETTE['S'])
+
+
+def search(d):
+    d.ellipse([4, 4, 22, 22], fill=None, outline=PALETTE['W'], width=4)
+    d.ellipse([8, 8, 18, 18], fill=PALETTE['C'])
+    d.line([(20, 20), (29, 29)], fill=PALETTE['S'], width=5)
+
+
 ICONS = {
     'coin': coin, 'gem': gem, 'fish': fish, 'pickaxe': pickaxe, 'axe': axe, 'bag': bag,
     'shop': shop, 'crown': crown, 'dragon': dragon, 'star': star, 'trophy': trophy,
@@ -360,6 +544,11 @@ ICONS = {
     'speaker': speaker, 'calendar': calendar, 'gamepad': gamepad, 'clock': clock,
     'question': question, 'robot': robot, 'link': link, 'party': party, 'chart': chart,
     'rocket': rocket, 'pin': pin, 'book': book,
+    'gear': gear, 'folder': folder, 'doc': doc, 'arrow': arrow, 'speech': speech,
+    'face': face, 'face_sad': face_sad, 'heart': heart, 'flower': flower, 'tree': tree,
+    'moon': moon, 'sun': sun, 'tag': tag, 'building': building, 'food': food,
+    'hand': hand, 'ball': ball, 'bug': bug, 'globe': globe, 'dot': dot,
+    'device': device, 'scissors': scissors, 'paw': paw, 'search': search,
 }
 
 

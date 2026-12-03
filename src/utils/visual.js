@@ -61,6 +61,49 @@ const MAP = {
   '🎨': 'party',
   '🎯': 'pin', '🏹': 'pin', '📌': 'pin',
   '🪨': 'pickaxe', '💠': 'gem', '🔷': 'gem',
+  // --- kumpulan kedua: biar NOL emoji yang lolos ---
+  '📁': 'folder', '📂': 'folder', '🗂': 'folder',
+  '📄': 'doc', '📜': 'doc', '📋': 'doc', '📃': 'doc', '📩': 'doc', '📥': 'doc',
+  '📤': 'doc', '🪪': 'doc', '🗒': 'doc',
+  '➡': 'arrow', '🔀': 'arrow', '🔁': 'arrow', '🔄': 'arrow', '♻': 'arrow', '⬅': 'arrow',
+  '🔺': 'arrow', '↪': 'arrow',
+  '💬': 'speech', '🗣': 'speech', '💭': 'speech', '🎙': 'speech',
+  '🌸': 'flower', '🌺': 'flower', '🌷': 'flower', '🌼': 'flower', '🌻': 'flower', '🌹': 'flower',
+  '🌳': 'tree', '🌲': 'tree', '🌴': 'tree', '🎄': 'tree',
+  '🌾': 'leaf', '🍀': 'leaf', '☘': 'leaf',
+  '🏢': 'building', '🏠': 'building', '🏡': 'building', '🏗': 'building', '🧱': 'building',
+  '🏬': 'building', '🏦': 'building', '🏛': 'building',
+  '🏷': 'tag',
+  '🍴': 'food', '🍽': 'food', '🍣': 'food', '☕': 'food', '🌽': 'food', '🌶': 'food',
+  '🎃': 'food', '🍒': 'food', '🍋': 'food', '🍊': 'food', '🍎': 'food', '🍞': 'food',
+  '🧠': 'face', '🎭': 'face', '😈': 'face', '😏': 'face', '😍': 'face', '😎': 'face',
+  '😄': 'face', '😂': 'face', '😅': 'face', '🙂': 'face', '😀': 'face', '😌': 'face',
+  '🥺': 'face_sad', '😢': 'face_sad', '😐': 'face_sad', '😬': 'face_sad', '🤷': 'face_sad',
+  '🥵': 'face_sad', '😴': 'face_sad', '😔': 'face_sad', '☹': 'face_sad',
+  '❤': 'heart', '💘': 'heart', '💖': 'heart', '🖤': 'heart', '💔': 'heart', '💍': 'heart',
+  '💕': 'heart', '💞': 'heart',
+  '🤝': 'hand', '👍': 'hand', '👋': 'hand', '🙌': 'hand', '👏': 'hand', '✋': 'hand',
+  '👢': 'cross', '⛔': 'warning', '🚨': 'warning',
+  '🔎': 'search', '🔍': 'search', '👁': 'search', '👀': 'search',
+  '🎱': 'ball', '🏓': 'ball', '⚽': 'ball', '🏀': 'ball',
+  '🎰': 'gamepad', '🕹️': 'gamepad',
+  '🐦': 'paw', '🦌': 'paw', '🐗': 'paw', '🐺': 'paw', '🐰': 'paw', '🐻': 'paw',
+  '🦊': 'paw', '🐱': 'paw', '🐶': 'paw', '🐮': 'paw', '🐔': 'paw',
+  '🦈': 'fish', '🐋': 'fish', '🐳': 'fish', '🦑': 'fish', '🦀': 'fish', '🐸': 'fish',
+  '🌊': 'fish', '💧': 'fish',
+  '🌌': 'moon', '🌆': 'moon', '🌠': 'moon', '🌑': 'moon', '🌙': 'moon', '🌃': 'moon',
+  '💤': 'moon', '🌉': 'moon',
+  '☀': 'sun', '🌞': 'sun', '🌤': 'sun', '💡': 'bolt', '🔆': 'sun',
+  '🎖': 'medal', '🎗': 'medal',
+  '⚙': 'gear', '🔧': 'gear', '🧰': 'gear', '🧹': 'gear', '🔩': 'gear', '🪛': 'gear',
+  '🪚': 'axe', '🧺': 'bag', '🏃': 'person', '🛵': 'rocket',
+  '💻': 'device', '📡': 'device', '🎥': 'device', '🖥': 'device', '📱': 'device',
+  '🎞': 'frame', '🎬': 'frame', '📷': 'frame',
+  '🌍': 'globe', '🌐': 'globe', '🗺': 'globe',
+  '🟢': 'dot', '🟤': 'dot', '🟩': 'dot', '🔴': 'dot', '🟠': 'dot', '🟡': 'dot',
+  '🔵': 'dot', '🟣': 'dot', '⚫': 'dot', '⚪': 'dot', '🟥': 'dot', '🟦': 'dot',
+  '✂': 'scissors', '🐛': 'bug', '🪲': 'bug',
+  '📣': 'speaker', '🔇': 'speaker', '📯': 'speaker', '🔕': 'speaker',
 };
 
 const cache = new Map(); // nama → id emoji aplikasi
@@ -163,6 +206,46 @@ function str(text) {
   });
 }
 
+/**
+ * Sentuhan gaya teks biar nggak rata kiri-monoton:
+ *  - bullet apa pun (-, •, ·, *) jadi "▸" seragam
+ *  - judul pendek jadi KAPITAL (gaya arcade), yang panjang dibiarkan
+ *  - baris kosong berlebih dirapikan
+ */
+function style(text, kind) {
+  if (typeof text !== 'string' || !text) return text;
+  let out = text.replace(/[ \t]*•[ \t]*/g, ' • ');
+  out = out.replace(/^([ \t]*)[-•·*]([ \t]+)/gm, '$1▸$2');
+  const clean = l => l.replace(/<a?:[\w]+:\d+>/g, '').replace(/[*`_~]/g, '').trim();
+  if (kind === 'desc') {
+    // baris panjang dipecah per butir, tiap baris dapat "gutter" ▸
+    const rows = [];
+    for (const line of out.split('\n')) {
+      const t = line.trim();
+      if (!t) { rows.push(''); continue; }
+      if (clean(t).length > 90 && /\s•\s|•/.test(t)) {
+        for (const piece of t.split(/\s*•\s*/)) {
+          if (piece.trim()) rows.push('▸ ' + piece.trim());
+        }
+        continue;
+      }
+      if (/^[▸>#`|]/.test(t)) { rows.push(line); continue; }        // sudah ada penanda
+      if (/^<a?:[\w]+:\d+>/.test(t)) { rows.push(line); continue; } // diawali ikon
+      if (/^(?:[*][*])?[A-Z0-9 ]{1,18}(?:[*][*])?$/.test(t)) { rows.push(line); continue; }
+      rows.push('▸ ' + line);
+    }
+    out = rows.join('\n');
+  }
+  out = out.replace(/\n{3,}/g, '\n\n');
+  if (kind === 'title') {
+    const visible = out.replace(/<a?:[\w]+:\d+>/g, '');
+    if (visible.length <= 42 && !/`/.test(out)) {
+      out = out.replace(/<a?:[\w]+:\d+>|[a-z]+/g, m => (m.startsWith('<') ? m : m.toUpperCase()));
+    }
+  }
+  return out;
+}
+
 /** Render satu payload (content + embeds) jadi versi ber-ikon pixel. */
 function render(payload) {
   if (!payload || typeof payload !== 'object') return payload;
@@ -172,12 +255,12 @@ function render(payload) {
     out.embeds = out.embeds.map(emb => {
       const data = emb?.data ? emb.data : emb; // EmbedBuilder atau objek biasa
       const next = { ...data };
-      if (next.title) next.title = str(next.title);
-      if (next.description) next.description = str(next.description);
+      if (next.title) next.title = style(str(next.title), 'title');
+      if (next.description) next.description = style(str(next.description), 'desc');
       if (next.footer?.text) next.footer = { ...next.footer, text: str(next.footer.text) };
       if (next.author?.name) next.author = { ...next.author, name: str(next.author.name) };
       if (Array.isArray(next.fields)) {
-        next.fields = next.fields.map(f => ({ ...f, name: str(f.name), value: str(f.value) }));
+        next.fields = next.fields.map(f => ({ ...f, name: str(f.name), value: style(str(f.value), 'value') }));
       }
       return next; // selalu objek embed biasa, aman dikirim ke Discord
     });
@@ -198,4 +281,4 @@ async function forUser(client, userId) {
   }
 }
 
-module.exports = { MAP, mode, refresh, install, tag, str, render, forUser, DIR };
+module.exports = { MAP, mode, refresh, install, tag, str, style, render, forUser, DIR };

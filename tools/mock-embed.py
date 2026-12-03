@@ -155,9 +155,10 @@ def main():
             rows.append(('footer', e['footer']['text'], 12, False, MUTED))
         for kind, txt, size, bold, fill in rows:
             fnt = font(size, bold)
-            lines = wrap(tokens(txt, size), fnt, W - PAD * 2 - 8)
-            for ln in lines:
-                draw_line(d, x0 + PAD + 4, cy, ln, fnt, fill, size)
+            indent = 16 if txt.lstrip().startswith('▸') else 0
+            lines = wrap(tokens(txt, size), fnt, W - PAD * 2 - 8 - indent)
+            for i, ln in enumerate(lines):
+                draw_line(d, x0 + PAD + 4 + (indent if i else 0), cy, ln, fnt, fill, size)
                 cy += text_height(ln, fnt)
             cy += 10 if kind in ('title', 'desc') else 4
         y += h + 14
