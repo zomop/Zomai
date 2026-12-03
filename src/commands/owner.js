@@ -366,6 +366,70 @@ module.exports = {
       });
     }
 
+    // ---------- 🎨 preview visual (khusus founder, nggak muncul di help) ----------
+    if (['preview', 'pratinjau', 'visual'].includes(aksi)) {
+      if (!founder) return; // diam total buat yang bukan founder
+
+      const visual = require('../utils/visual');
+      await visual.refresh(client);
+      // belum ada ikon ke-upload? pasang dulu (sekali)
+      if (!visual.tag('coin')) await visual.install(client);
+
+      const daftar = ['profile', 'help', 'shop', 'inv', 'daily', 'fish', 'mine', 'leaderboard'];
+      const captured = [];
+      const fakeOptions = {
+        getString: () => null,
+        getInteger: () => null,
+        getBoolean: () => null,
+        getUser: () => null,
+        getChannel: () => null,
+        getMember: () => null,
+        getRole: () => null,
+        getSubcommand: () => null,
+        getSubcommandGroup: () => null,
+      };
+      const facade = {
+        client,
+        commandName: '',
+        user,
+        member: interaction.member,
+        guild,
+        guildId: guild?.id || null,
+        channel: interaction.channel,
+        createdTimestamp: Date.now(),
+        options: fakeOptions,
+        reply: async payload => (captured.push(payload), { delete: async () => {} }),
+        editReply: async payload => (captured.push(payload), { delete: async () => {} }),
+        followUp: async payload => (captured.push(payload), { delete: async () => {} }),
+        deferReply: async () => {},
+      };
+
+      for (const name of daftar) {
+        const cmd = client.commands.get(name);
+        if (!cmd) continue;
+        facade.commandName = name;
+        try {
+          await cmd.execute(facade);
+        } catch (e) {
+          console.warn('[preview] skip', name, e.message);
+        }
+      }
+
+      const embeds = captured.flatMap(p => p.embeds || []).slice(0, 9);
+      const legend = new EmbedBuilder()
+        .setColor(0x5865f2)
+        .setTitle('🎨 Preview visual pixel')
+        .setDescription(
+          'Kartu di bawah ini **dibuat oleh command aslinya** — cuma emoji-nya diganti ikon pixel.\n' +
+            `Ikon terpasang: **${Object.keys(visual.MAP).length ? new Set(Object.values(visual.MAP)).size : 0}** jenis\n` +
+            'Preview ini cuma buat kamu (nggak muncul di `help`, orang lain nggak lihat apa pun).'
+        )
+        .setFooter({ text: 'zomai preview • mode: ' + visual.mode() });
+
+      const rendered = visual.render({ embeds: [legend.toJSON(), ...embeds] });
+      return priv.reply({ embeds: rendered.embeds });
+    }
+
     // ---------- panel khusus developer/founder ----------
     if (['dev', 'developer', 'devtools'].includes(aksi)) {
       if (!founder) return; // diam total buat yang bukan founder

@@ -18,6 +18,22 @@ function makePrivate(interaction, opts = {}) {
     allowedMentions: { parse: [], repliedUser: false, ...(payload?.allowedMentions || {}) },
   });
 
+  /**
+   * 🎨 Kalau user ini lagi pakai ikon pixel (founder preview), ganti emoji → ikon PNG.
+   * Nggak ada ikon yang ke-upload / mode off → payload balik apa adanya (nol risiko).
+   */
+  const decorate = async payload => {
+    try {
+      const visual = require('./visual');
+      if (!visual.mode || visual.mode() === 'off') return payload;
+      if (!(await visual.forUser(interaction.client, interaction.user?.id))) return payload;
+      await visual.refresh(interaction.client); // cache 10 menit, jadi murah
+      return visual.render(payload);
+    } catch {
+      return payload;
+    }
+  };
+
   const priv = {
     isText,
     get deferred() {
@@ -33,7 +49,7 @@ function makePrivate(interaction, opts = {}) {
     },
 
     async reply(payload) {
-      const payloadBody = body(payload);
+      const payloadBody = body(await decorate(payload));
       if (isText) {
         const sent = await interaction.reply(payloadBody).catch(() => null);
         if (sent) cleanup.push(sent);
@@ -49,7 +65,7 @@ function makePrivate(interaction, opts = {}) {
 
     async edit(payload) {
       if (isText) {
-        const sent = await interaction.editReply(body(payload)).catch(() => null);
+        const sent = await interaction.editReply(body(await decorate(payload))).catch(() => null);
         if (sent) cleanup.push(sent);
         return sent;
       }
