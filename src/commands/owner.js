@@ -367,68 +367,132 @@ module.exports = {
     }
 
     // ---------- 🎨 preview visual (khusus founder, nggak muncul di help) ----------
+    // Satu pesan Discord maksimal 10 embed DAN 6000 karakter total. Kartu di sini
+    // gede-gede, jadi dipecah jadi beberapa pesan biar nggak ditolak ("Invalid Form Body").
     if (['preview', 'pratinjau', 'visual'].includes(aksi)) {
       if (!founder) return; // diam total buat yang bukan founder
 
       const visual = require('../utils/visual');
-      await visual.refresh(client);
-      // belum ada ikon ke-upload? pasang dulu (sekali)
-      if (!visual.tag('coin')) await visual.install(client);
+      try {
+        await visual.refresh(client);
+        const belumAda = !visual.tag('coin');
+        if (belumAda) visual.install(client).catch(() => {}); // jangan ditunggu, biar command-nya nggak kerasa lama
 
-      const daftar = ['profile', 'help', 'shop', 'inv', 'daily', 'fish', 'mine', 'leaderboard'];
-      const captured = [];
-      const fakeOptions = {
-        getString: () => null,
-        getInteger: () => null,
-        getBoolean: () => null,
-        getUser: () => null,
-        getChannel: () => null,
-        getMember: () => null,
-        getRole: () => null,
-        getSubcommand: () => null,
-        getSubcommandGroup: () => null,
-      };
-      const facade = {
-        client,
-        commandName: '',
-        user,
-        member: interaction.member,
-        guild,
-        guildId: guild?.id || null,
-        channel: interaction.channel,
-        createdTimestamp: Date.now(),
-        options: fakeOptions,
-        reply: async payload => (captured.push(payload), { delete: async () => {} }),
-        editReply: async payload => (captured.push(payload), { delete: async () => {} }),
-        followUp: async payload => (captured.push(payload), { delete: async () => {} }),
-        deferReply: async () => {},
-      };
+        // PENTING: cuma command yang BACA-SAJA. Jangan pernah masukin daily/fish/mine/bet —
+        // itu ngasih koin & nyetel cooldown beneran, jadi preview bakal ngubah progres.
+        const daftar = ['profile', 'balance', 'inv', 'shop', 'leaderboard', 'help', 'botinfo', 'ping'];
+        const captured = [];
+        const fakeOptions = {
+          getString: () => null,
+          getInteger: () => null,
+          getBoolean: () => null,
+          getUser: () => null,
+          getChannel: () => null,
+          getMember: () => null,
+          getRole: () => null,
+          getSubcommand: () => null,
+          getSubcommandGroup: () => null,
+        };
+        const facade = {
+          client,
+          commandName: '',
+          user,
+          member: interaction.member,
+          guild,
+          guildId: guild?.id || null,
+          channel: interaction.channel,
+          createdTimestamp: Date.now(),
+          options: fakeOptions,
+          reply: async payload => (captured.push(payload), { delete: async () => {} }),
+          editReply: async payload => (captured.push(payload), { delete: async () => {} }),
+          followUp: async payload => (captured.push(payload), { delete: async () => {} }),
+          deferReply: async () => {},
+        };
 
-      for (const name of daftar) {
-        const cmd = client.commands.get(name);
-        if (!cmd) continue;
-        facade.commandName = name;
-        try {
-          await cmd.execute(facade);
-        } catch (e) {
-          console.warn('[preview] skip', name, e.message);
+        for (const name of daftar) {
+          const cmd = client.commands.get(name);
+          if (!cmd) continue;
+          facade.commandName = name;
+          try {
+            await cmd.execute(facade);
+          } catch (e) {
+            console.warn('[preview] skip', name, e.message);
+          }
         }
+
+        // ambil kartu pertama dari tiap command, maksimal 9
+        const kartu = [];
+        for (const p of captured) {
+          for (const e of p.embeds || []) {
+            kartu.push(e?.data ? e.data : e);
+            if (kartu.length >= 9) break;
+          }
+          if (kartu.length >= 9) break;
+        }
+
+        const legend = new EmbedBuilder()
+          .setColor(0x5865f2)
+          .setTitle('🎨 Preview visual pixel')
+          .setDescription(
+            'Kartu di bawah ini **dibuat oleh command aslinya** — cuma emoji-nya diganti ikon pixel.\n' +
+              `Ikon: **${new Set(Object.values(visual.MAP)).size}** jenis, **${Object.keys(visual.MAP).length}** emoji dipetakan\n` +
+              'Preview ini cuma buat kamu (nggak muncul di `help`, orang lain nggak lihat apa pun).' +
+              (belumAda ? '\n⏳ Ikon lagi dipasang — kalau masih emoji biasa, coba lagi ~1 menit.' : '')
+          )
+          .setFooter({ text: 'zomai preview • mode: ' + visual.mode() });
+
+        const semua = visual.render({ embeds: [legend.toJSON(), ...kartu] }).embeds;
+
+        // hitung ukuran teks (batas Discord 6000 karakter per pesan)
+        const ukuran = e =>
+          (e.title || '').length +
+          (e.description || '').length +
+          (e.author?.name || '').length +
+          (e.footer?.text || '').length +
+          (e.fields || []).reduce((a, f) => a + f.name.length + f.value.length, 0);
+
+        const kelompok = [];
+        let kini = [];
+        let kiniLen = 0;
+        for (const e of semua) {
+          const l = ukuran(e);
+          if (kini.length >= 10 || (kiniLen + l > 5200 && kini.length)) {
+            kelompok.push(kini);
+            kini = [];
+            kiniLen = 0;
+          }
+          kini.push(e);
+          kiniLen += l;
+        }
+        if (kini.length) kelompok.push(kini);
+
+        let pertama = true;
+        for (const grup of kelompok) {
+          const payload = { embeds: grup };
+          if (pertama) {
+            await priv.reply(payload);
+            pertama = false;
+            continue;
+          }
+          const msg = await interaction.channel?.send(payload).catch(() => null);
+          if (msg) setTimeout(() => msg.delete().catch(() => {}), 120000).unref?.();
+        }
+        return;
+      } catch (e) {
+        console.error('[preview] gagal:', e);
+        return priv
+          .reply({
+            embeds: [
+              new EmbedBuilder()
+                .setColor(0xed4245)
+                .setTitle('Preview gagal')
+                .setDescription('```\n' + String(e.message || e).slice(0, 500) + '\n```'),
+            ],
+          })
+          .catch(() => {});
       }
-
-      const embeds = captured.flatMap(p => p.embeds || []).slice(0, 9);
-      const legend = new EmbedBuilder()
-        .setColor(0x5865f2)
-        .setTitle('🎨 Preview visual pixel')
-        .setDescription(
-          'Kartu di bawah ini **dibuat oleh command aslinya** — cuma emoji-nya diganti ikon pixel.\n' +
-            `Ikon terpasang: **${Object.keys(visual.MAP).length ? new Set(Object.values(visual.MAP)).size : 0}** jenis\n` +
-            'Preview ini cuma buat kamu (nggak muncul di `help`, orang lain nggak lihat apa pun).'
-        )
-        .setFooter({ text: 'zomai preview • mode: ' + visual.mode() });
-
-      const rendered = visual.render({ embeds: [legend.toJSON(), ...embeds] });
-      return priv.reply({ embeds: rendered.embeds });
     }
+
 
     // ---------- panel khusus developer/founder ----------
     if (['dev', 'developer', 'devtools'].includes(aksi)) {
