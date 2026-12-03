@@ -281,4 +281,46 @@ async function forUser(client, userId) {
   }
 }
 
-module.exports = { MAP, mode, refresh, install, tag, str, style, render, forUser, DIR };
+
+/**
+ * Terapkan gaya visual ke satu payload (emoji→ikon + kartu PNG).
+ * Dipakai `private.js` dan pembungkus interaction, jadi semua command kena.
+ */
+async function decorate(payload, client, userId) {
+  if (!payload || typeof payload !== 'object') return payload;
+  if (mode() === 'off') return payload;
+  if (!(await forUser(client, userId))) return payload;
+  await refresh(client);
+  const styled = render(payload);
+  try {
+    const { toPayload } = require('./card');
+    const { AttachmentBuilder } = require('discord.js');
+    return toPayload(styled, AttachmentBuilder);
+  } catch {
+    return styled;
+  }
+}
+
+/**
+ * Bungkus interaction biar `reply`/`editReply`/`followUp` otomatis digayakan,
+ * termasuk command yang nggak lewat `private.js`.
+ */
+function wrap(interaction, client) {
+  if (!interaction || interaction.__visualWrapped) return interaction;
+  const userId = interaction.user?.id || interaction.author?.id;
+  for (const method of ['reply', 'editReply', 'followUp']) {
+    const asli = interaction[method];
+    if (typeof asli !== 'function') continue;
+    interaction[method] = async function (payload, ...sisa) {
+      let beres = payload;
+      try {
+        beres = await decorate(payload, client || interaction.client, userId);
+      } catch {}
+      return asli.call(this, beres, ...sisa);
+    };
+  }
+  interaction.__visualWrapped = true;
+  return interaction;
+}
+
+module.exports = { MAP, mode, refresh, install, tag, str, style, render, forUser, decorate, wrap, DIR };

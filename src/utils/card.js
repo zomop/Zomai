@@ -273,7 +273,8 @@ function renderEmbed(embed) {
   // ikon di judul lebih besar → ruang teks dikurangi sedikit biar aman
   const rows = buildRows(embed, innerW - 8);
 
-  let h = PAD + 10;
+  const punyaGambar = Boolean(embed.image?.url || embed.thumbnail?.url);
+  let h = PAD + 10 + (punyaGambar ? 46 : 0);
   for (const r of rows) h += rowH(r);
   h += PAD - 6;
   if (embed.title) h += 14;
@@ -294,6 +295,21 @@ function renderEmbed(embed) {
   surf.fill(0, surf.h - 2, WIDTH, 2, C.edge);
 
   let y = PAD;
+  if (punyaGambar) {
+    // pengganti banner: strip kotak-kotak pixel warna aksen
+    const stripH = 34;
+    for (let bx = ACCENT_W + PAD; bx < WIDTH - PAD; bx += 17) {
+      for (let by = 0; by < stripH; by += 17) {
+        const terang = ((bx + by) / 17) % 2 === 0;
+        const campur = (c, target, f) => Math.round(c + (target - c) * f);
+        const c = terang
+          ? [campur(accent[0], 255, 0.45), campur(accent[1], 255, 0.45), campur(accent[2], 255, 0.45), 255]
+          : [campur(accent[0], 0, 0.45), campur(accent[1], 0, 0.45), campur(accent[2], 0, 0.45), 255];
+        surf.fill(bx, PAD + by, Math.min(17, WIDTH - PAD - bx), Math.min(17, stripH - by), c);
+      }
+    }
+    y += stripH + 12;
+  }
   const x0 = ACCENT_W + PAD;
   let titleDrawn = false;
 
@@ -316,4 +332,35 @@ function renderEmbed(embed) {
   return png.encode(surf.w, surf.h, surf.data);
 }
 
-module.exports = { renderEmbed, WIDTH };
+
+/**
+ * Ubah payload balasan (embed) jadi kartu PNG.
+ *
+ * Dipakai otomatis oleh `private.js` waktu mode visual nyala, jadi SEMUA
+ * command ikut jadi kartu tanpa perlu diubah satu-satu.
+ *
+ * Dilewati (balik apa adanya) kalau:
+ *  - nggak ada embed (balasan teks biasa)
+ *  - payload udah punya lampiran sendiri (mis. banner, bukti gambar)
+ *  - embed-nya punya image/thumbnail (fotonya nggak bisa ditempel ke kartu)
+ */
+function toPayload(payload, AttachmentBuilder) {
+  const embeds = (payload?.embeds || []).map(e => (e && e.data ? e.data : e));
+  if (!embeds.length || embeds.length > 10) return payload;
+  if ((payload.files || []).length) return payload;
+  // embed yang punya gambar (mis. banner GIF) tetap jadi kartu — gambarnya
+  // diganti strip pixel di header, biar gayanya nggak campur.
+
+  const files = [];
+  for (let i = 0; i < embeds.length; i++) {
+    try {
+      files.push(new AttachmentBuilder(renderEmbed(embeds[i]), { name: `zomai-${i + 1}.png` }));
+    } catch (err) {
+      return payload; // render gagal → pakai embed biasa, jangan sampai blank
+    }
+  }
+  const { embeds: _buang, ...rest } = payload;
+  return { ...rest, files, attachments: [] };
+}
+
+module.exports = { renderEmbed, toPayload, WIDTH };

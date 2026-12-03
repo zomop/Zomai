@@ -170,7 +170,11 @@ module.exports = {
     } catch {}
 
     try {
-      const adapter = await createAdapter(command, args, message, name);
+      // Bungkus biar balasan command ikut gaya visual (ikon + kartu PNG)
+      const adapter = require('../utils/visual').wrap(
+        await createAdapter(command, args, message, name),
+        message.client
+      );
       await command.execute(adapter);
     } catch (err) {
       console.error(`[text:${name}]`, err);

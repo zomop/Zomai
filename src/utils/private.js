@@ -27,8 +27,7 @@ function makePrivate(interaction, opts = {}) {
       const visual = require('./visual');
       if (!visual.mode || visual.mode() === 'off') return payload;
       if (!(await visual.forUser(interaction.client, interaction.user?.id))) return payload;
-      await visual.refresh(interaction.client); // cache 10 menit, jadi murah
-      return visual.render(payload);
+      return visual.decorate(payload, interaction.client, interaction.user?.id);
     } catch {
       return payload;
     }
