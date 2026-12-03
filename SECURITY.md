@@ -55,9 +55,25 @@ Target respons: 3 hari kerja.
 ### Catatan riwayat git
 
 Repo ini publik, dan **riwayat lama** masih menyimpan `data/*.json` versi plaintext
-(ID Discord + saldo, ID server/channel). Sejak enkripsi aktif, semua penulisan baru
-berupa ciphertext. Membersihkan riwayat sepenuhnya butuh rewrite + force-push (semua
-SHA berubah), jadi **hanya dilakukan dengan izin pemilik**.
+(ID Discord + saldo game, ID server/channel — **tanpa token/kredensial**). Sejak enkripsi
+aktif, semua penulisan baru berupa ciphertext.
+
+**Rewrite riwayat sengaja TIDAK dilakukan.** Alasannya teknis: GitHub menyimpan ref PR
+(`refs/pull/<n>/head`) dan ref lain yang menahan commit lama tetap *reachable*. Jadi
+force-push + `filter-repo` cuma mengubah lineage `main`, sementara blob lama **tetap bisa
+dibuka** lewat URL commit/PR dan clone sebelumnya — nol manfaat keamanan, tapi merusak
+jejak 38 PR.
+
+Kalau paparan ini mau benar-benar dihilangkan, pilihannya:
+
+| Cara | Efek |
+|---|---|
+| Minta **GitHub Support** purge commit tertentu | Riwayat bersih, PR tetap ada |
+| Repo dijadikan **private** | Tidak publik lagi (⚠️ Actions jadi 2.000 menit/bulan → bot 24/7 mati) |
+| **Hapus & buat ulang** repo | Riwayat hilang total, semua PR/history hilang |
+
+Mitigasi yang sudah aktif dan cukup untuk data jenis ini: enkripsi sejak penulisan +
+guard anti-plaintext + kunci tidak pernah masuk repo.
 
 ---
 
