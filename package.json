@@ -7,7 +7,8 @@
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
     "deploy": "node src/deploy-commands.js",
-    "webhook": "node src/webhook/server.js"
+    "webhook": "node src/webhook/server.js",
+    "test": "node --test test/*.test.js"
   },
   "keywords": [
     "discord",

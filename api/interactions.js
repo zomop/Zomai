@@ -828,6 +828,14 @@ async function handle(req, res) {
   }
   if (!ok) return send(res, 401, { error: 'Invalid request signature' });
 
+  // Anti-replay: signature yang sah tapi udah kedaluwarsa nggak diproses lagi.
+  // Discord selalu kirim timestamp detik (epoch). Toleransi 10 menit buat retry.
+  const skew = Math.abs(Date.now() / 1000 - Number(ts));
+  if (!Number.isFinite(skew) || skew > 600) {
+    console.warn('[zomai] tolak request kedaluwarsa, skew=' + skew);
+    return send(res, 401, { error: 'Stale request' });
+  }
+
   let it;
   try {
     it = JSON.parse(raw);

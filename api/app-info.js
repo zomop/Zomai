@@ -11,6 +11,8 @@ function send(res, code, obj) {
   res.statusCode = code;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   res.end(JSON.stringify(obj, null, 2));
 }
 
@@ -37,9 +39,36 @@ function checkSecret(req, envName = 'SETUP_SECRET') {
   return { ok: true };
 }
 
+// --- anti brute-force secret: 8 percobaan salah / 10 menit per IP → 429 ---
+const FAILS = new Map();
+function ipOf(req) {
+  return String(req.headers?.['x-forwarded-for'] || req.headers?.['x-real-ip'] || '').split(',')[0].trim() || 'unknown';
+}
+function lockedOut(req) {
+  const rec = FAILS.get(ipOf(req));
+  return Boolean(rec && rec.until > Date.now());
+}
+function noteFail(req) {
+  const ip = ipOf(req);
+  const rec = FAILS.get(ip) || { n: 0, until: 0 };
+  rec.n += 1;
+  if (rec.n >= 8) {
+    rec.until = Date.now() + 10 * 60 * 1000;
+    rec.n = 0;
+  }
+  FAILS.set(ip, rec);
+  if (FAILS.size > 1000) FAILS.clear();
+}
+
 async function handle(req, res) {
+  if (req.method !== 'GET' && req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' });
+  if (lockedOut(req)) return send(res, 429, { error: 'Terlalu banyak percobaan. Coba lagi nanti.' });
+
   const auth = checkSecret(req, 'SETUP_SECRET');
-  if (!auth.ok) return send(res, auth.code, { error: auth.error });
+  if (!auth.ok) {
+    if (auth.code === 401) noteFail(req);
+    return send(res, auth.code, { error: auth.error });
+  }
 
   const token = process.env.DISCORD_TOKEN;
   const headers = { Authorization: `Bot ${token}`, 'User-Agent': 'ZomaiBot/1.0' };
@@ -85,6 +114,7 @@ module.exports = async (req, res) => {
   try {
     return await handle(req, res);
   } catch (e) {
-    return send(res, 500, { error: e.message });
+    console.error('[app-info] fatal:', e);
+    return send(res, 500, { error: 'Internal error' });
   }
 };

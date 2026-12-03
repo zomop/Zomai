@@ -33,7 +33,8 @@ module.exports = {
     if (cmd === 'setup-github') {
       const channel = interaction.options.getChannel('channel');
       const repo = interaction.options.getString('repo') || '';
-      channels.setChannel(interaction.guildId, channel.id, repo);
+      await channels.ready();
+      await channels.setChannel(interaction.guildId, channel.id, repo);
       const embed = new EmbedBuilder()
         .setColor(0x57F287)
         .setTitle('✅ Sync GitHub Aktif!')
@@ -43,6 +44,7 @@ module.exports = {
     }
 
     if (cmd === 'github-status') {
+      await channels.ready();
       const cfg = channels.getChannel(interaction.guildId);
       if (!cfg) {
         return interaction.reply({
@@ -62,7 +64,8 @@ module.exports = {
     }
 
     if (cmd === 'github-disable') {
-      channels.removeChannel(interaction.guildId);
+      await channels.ready();
+      await channels.removeChannel(interaction.guildId);
       return interaction.reply({ embeds: [successEmbed('🚫 Sync GitHub dimatikan', 'Notifikasi GitHub untuk server ini sudah dimatikan.')] });
     }
   },

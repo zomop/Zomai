@@ -17,11 +17,21 @@ const API = 'https://api.github.com';
  * Data ekonomi itu isinya ID Discord + saldo semua member, dan repo ini publik.
  * Jadi file data dienkripsi (AES-256-GCM) pakai kunci turunan dari DISCORD_TOKEN —
  * token itu udah ada di Actions sebagai secret, jadi nggak perlu secret baru.
- * Kalau token nggak ada (dev lokal / test), tetap plaintext biar gampang debug.
+ * Nggak ada kunci (dev lokal): plaintext boleh, TAPI tulisan plaintext ke repo remote
+ * atau menimpa file yang tadinya terenkripsi selalu DITOLAK (biar data nggak bocor/rusak).
  */
 const SALT = 'zomai-store-v1';
+
+/**
+ * Kunci enkripsi.
+ *  - Prioritas: `DATA_KEY` (secret khusus data, bisa dirotasi tanpa ganti token bot).
+ *  - Cadangan: DISCORD_TOKEN (biar data lama tetap kebaca — kunci turunannya SAMA).
+ * Catatan: ganti DATA_KEY = data lama nggak bisa dibuka. Rotasi = dekripsi pakai kunci lama, tulis ulang pakai kunci baru.
+ */
 function storageKey() {
-  const tok = process.env.DISCORD_TOKEN || '';
+  const explicit = String(process.env.DATA_KEY || '').trim();
+  if (explicit) return crypto.scryptSync(explicit, SALT + ':data-key', 32);
+  const tok = String(process.env.DISCORD_TOKEN || '').trim();
   if (!tok) return null;
   return crypto.scryptSync(tok, SALT, 32);
 }
@@ -45,9 +55,13 @@ function encryptJson(obj) {
 function decryptJson(parsed) {
   if (!parsed || parsed.enc !== 'v1') return null;
   const key = storageKey();
-  if (!key) throw new Error('file data terenkripsi tapi DISCORD_TOKEN nggak ada');
-  const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(parsed.iv, 'base64'));
-  decipher.setAuthTag(Buffer.from(parsed.tag, 'base64'));
+  if (!key) throw new Error('file data terenkripsi tapi kunci (DATA_KEY / DISCORD_TOKEN) nggak ada');
+  const iv = Buffer.from(String(parsed.iv || ''), 'base64');
+  const tag = Buffer.from(String(parsed.tag || ''), 'base64');
+  // GCM: nonce 12 byte, tag 16 byte. Format aneh = jangan dipaksa buka.
+  if (iv.length !== 12 || tag.length !== 16) throw new Error('envelope data korup (iv/tag nggak valid)');
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+  decipher.setAuthTag(tag);
   const text = Buffer.concat([decipher.update(Buffer.from(parsed.data, 'base64')), decipher.final()]).toString('utf8');
   return JSON.parse(text);
 }
@@ -142,9 +156,18 @@ class Store {
   /** Siapin isi file yang mau ditulis (terenkripsi kalau bisa). */
   _snapshot() {
     const enc = encryptJson(this.data);
-    if (!enc) return JSON.stringify(this.data, null, 2);
-    this.encrypted = true;
-    return enc;
+    if (enc) {
+      this.encrypted = true;
+      return enc;
+    }
+    // Nggak ada kunci enkripsi.
+    // Repo ini publik → JANGAN pernah nulis plaintext ke remote / nimpa file yang tadinya terenkripsi.
+    if (this.remote || this.encrypted === true) {
+      this.blocked = true;
+      throw new Error('ditolak: nulis data plaintext ke repo publik (kunci enkripsi belum diset)');
+    }
+    // Dev lokal tanpa token: plaintext boleh (file cuma di laptop).
+    return JSON.stringify(this.data, null, 2);
   }
 
   touch() {
@@ -171,7 +194,14 @@ class Store {
     if (!this.dirty && !force) return;
     if (this.saving) return;
     this.saving = true;
-    const snapshot = this._snapshot();
+    let snapshot;
+    try {
+      snapshot = this._snapshot();
+    } catch (e) {
+      this.saving = false;
+      console.error('[store] flush dibatalkan:', e.message);
+      return;
+    }
     try {
       if (this.remote) {
         const res = await fetch(`${API}/repos/${this.repo}/contents/${this.filePath}`, {

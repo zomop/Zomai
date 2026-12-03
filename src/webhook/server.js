@@ -62,6 +62,7 @@ async function notifyDiscord(embed, repoFullName = '') {
   if (config.githubChannelId) targets.add(config.githubChannelId);
 
   try {
+    await githubChannels.ready();
     const all = githubChannels.getAllChannels();
     for (const [guildId, cfg] of Object.entries(all)) {
       // Kalau server ini filter repo tertentu, skip kalau repo tidak cocok
