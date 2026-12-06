@@ -2,8 +2,9 @@
  * 🪪 `hd` — lihat penampakan profil Discord (banner, avatar, role) dalam bentuk
  * gambar HD 1200px, tanpa perlu screenshot + crop sendiri.
  *
- *   zomai hd           → profil kamu
- *   zomai hd @seseorang → profil orang itu (seperti yang dia lihat sendiri)
+ *   zomai hd            → profil kamu (gaya panel, mirip halaman profil Discord)
+ *   zomai hd @seseorang → profil orang itu
+ *   hd @orang gaya:kartu → versi lama (banner lebar, gelap)
  */
 'use strict';
 
@@ -45,7 +46,16 @@ module.exports = {
   data: new SlashCommandBuilder()
     .setName('hd')
     .setDescription('Lihat profil Discord dalam gambar HD (banner, avatar, role)')
-    .addUserOption(o => o.setName('user').setDescription('Orang yang mau dilihat (kosong = kamu)')),
+    .addUserOption(o => o.setName('user').setDescription('Orang yang mau dilihat (kosong = kamu)'))
+    .addStringOption(o =>
+      o
+        .setName('gaya')
+        .setDescription('Bentuk kartunya')
+        .addChoices(
+          { name: 'panel — mirip halaman profil Discord', value: 'panel' },
+          { name: 'kartu — versi lama (banner lebar)', value: 'kartu' }
+        )
+    ),
 
   async execute(interaction) {
     const target = interaction.options.getUser('user') || interaction.user;
@@ -82,7 +92,15 @@ module.exports = {
       badges = (user.flags?.toArray?.() || []).map(f => BADGE[f]).filter(Boolean);
     } catch {}
 
-    const buf = profilecard.render({
+    // Gaya "panel" = mirip halaman profil Discord di HP (vertikal, terang).
+    // Gaya "kartu" = versi lama (banner lebar, gelap).
+    let gaya = 'panel';
+    try {
+      gaya = interaction.options.getString?.('gaya') || 'panel';
+    } catch {}
+    if (gaya !== 'kartu') gaya = 'panel';
+
+    const isiKartu = {
       nama: member?.displayName || user.displayName || user.username || 'Tanpa Nama',
       handle: user.tag || user.username || 'unknown',
       id: user.id,
@@ -93,8 +111,16 @@ module.exports = {
       roles,
       badges,
       accent: roles[0]?.color || 0x5865f2,
+      guild: guild?.name || null,
+      voice: member?.voice?.channel?.name || null,
+      bot: Boolean(user.bot),
       catatan: user.bot ? 'akun bot' : 'penampakan profil • digambar zomai',
-    });
+    };
+
+    const buf =
+      gaya === 'kartu'
+        ? profilecard.render(isiKartu)
+        : profilecard.renderProfil(isiKartu);
 
     const file = new AttachmentBuilder(buf, { name: 'profil-hd.png' });
     const isi = {
