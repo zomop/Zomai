@@ -118,8 +118,10 @@ function cover(surf, img, x, y, w, h) {
   const oy = y + (h - sh) / 2;
   for (let yy = 0; yy < h; yy++) {
     for (let xx = 0; xx < w; xx++) {
-      const px = Math.round(ox + xx);
-      const py = Math.round(oy + yy);
+      // px/py = posisi di kartu (bukan ox/oy — itu titik mulai gambar sumber,
+      // bisa negatif kalau gambarnya lebih lebar dari kotaknya)
+      const px = Math.round(x + xx);
+      const py = Math.round(y + yy);
       if (px < 0 || py < 0 || px >= surf.w || py >= surf.h) continue;
       const s = sample(img, (xx + (x - ox)) / scale, (yy + (y - oy)) / scale);
       if (s[3] < 8) continue;
@@ -134,7 +136,7 @@ function cover(surf, img, x, y, w, h) {
 }
 
 /** Avatar dibikin bulat, plus cincin. */
-function avatarCircle(surf, img, cx, cy, r, ring) {
+function avatarCircle(surf, img, cx, cy, r, ring, ringColor = [11, 15, 26, 255]) {
   for (let y = cy - r - ring; y <= cy + r + ring; y++) {
     for (let x = cx - r - ring; x <= cx + r + ring; x++) {
       if (x < 0 || y < 0 || x >= surf.w || y >= surf.h) continue;
@@ -150,9 +152,9 @@ function avatarCircle(surf, img, cx, cy, r, ring) {
         surf.data[p + 2] = Math.round(s[2] * a);
         surf.data[p + 3] = 255;
       } else if (dist <= r + ring) {
-        surf.data[p] = 11;
-        surf.data[p + 1] = 15;
-        surf.data[p + 2] = 26;
+        surf.data[p] = ringColor[0];
+        surf.data[p + 1] = ringColor[1];
+        surf.data[p + 2] = ringColor[2];
         surf.data[p + 3] = 255;
       }
     }
@@ -192,6 +194,54 @@ const tanggal = (d) => {
   const x = d instanceof Date ? d : new Date(d);
   return `${x.getDate()} ${bulan[x.getMonth()]} ${x.getFullYear()}`;
 };
+
+// ---------- bentuk ----------
+
+/** Kotak bersudut tumpul (anti-alias kasar, cukup buat kartu). */
+function roundRect(surf, x, y, w, h, r, color) {
+  const x0 = Math.round(x);
+  const y0 = Math.round(y);
+  const w1 = Math.round(w);
+  const h1 = Math.round(h);
+  const rad = Math.max(0, Math.min(Math.floor(Math.min(w1, h1) / 2), Math.round(r)));
+  for (let yy = 0; yy < h1; yy++) {
+    const py = y0 + yy;
+    if (py < 0 || py >= surf.h) continue;
+    for (let xx = 0; xx < w1; xx++) {
+      let dx = 0;
+      let dy = 0;
+      if (xx < rad) dx = rad - xx;
+      else if (xx >= w1 - rad) dx = xx - (w1 - rad - 1);
+      if (yy < rad) dy = rad - yy;
+      else if (yy >= h1 - rad) dy = yy - (h1 - rad - 1);
+      if (dx && dy && dx * dx + dy * dy > rad * rad) continue;
+      const px = x0 + xx;
+      if (px < 0 || px >= surf.w) continue;
+      const p = (py * surf.w + px) * 4;
+      surf.data[p] = color[0];
+      surf.data[p + 1] = color[1];
+      surf.data[p + 2] = color[2];
+      surf.data[p + 3] = color[3];
+    }
+  }
+}
+
+/** Bulatan penuh (buat titik warna role). */
+function dot(surf, cx, cy, r, color) {
+  for (let y = -r; y <= r; y++) {
+    for (let x = -r; x <= r; x++) {
+      if (x * x + y * y > r * r) continue;
+      const px = cx + x;
+      const py = cy + y;
+      if (px < 0 || py < 0 || px >= surf.w || py >= surf.h) continue;
+      const p = (py * surf.w + px) * 4;
+      surf.data[p] = color[0];
+      surf.data[p + 1] = color[1];
+      surf.data[p + 2] = color[2];
+      surf.data[p + 3] = 255;
+    }
+  }
+}
 
 // ---------- kartu ----------
 
@@ -319,4 +369,162 @@ function render(data) {
   return png.encode(W, H, surf.data);
 }
 
-module.exports = { render, W };
+// =====================================================================
+//  Kartu profil VERTIKAL (gaya halaman profil Discord di HP)
+//  Layout: banner → avatar → nama+username → badge → panel info →
+//  daftar role (gaya baris "Connections") → footer.
+//
+//  Sengaja TERANG (seperti tema terang Discord), bukan kartu gelap.
+// =====================================================================
+
+const LW = 900;
+const LPAD = 44;
+
+const L = {
+  bg: [242, 243, 248, 255],
+  card: [255, 255, 255, 255],
+  line: [228, 230, 238, 255],
+  text: [28, 31, 40, 255],
+  dim: [106, 114, 130, 255],
+  faint: [150, 157, 170, 255],
+  goldBg: [255, 246, 228, 255],
+  gold: [150, 100, 12, 255],
+  white: [255, 255, 255, 255],
+};
+
+/** Warna teks nama: pakai warna role, tapi dijaga tetap kebaca di latar terang. */
+function warnaNama(accent) {
+  const c = hex(accent);
+  const terang = (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000;
+  if (terang > 190) return [Math.round(c[0] * 0.55), Math.round(c[1] * 0.5), Math.round(c[2] * 0.75), 255];
+  if (terang < 40) return [70, 74, 96, 255];
+  return c;
+}
+
+/**
+ * @param {object} data
+ *   nama, handle, id, banner, avatar, dibuat, gabung, roles, badges, accent,
+ *   guild (nama server), voice (nama voice channel), catatan, bot
+ */
+function renderProfil(data) {
+  const roles = (data.roles || []).slice(0, 8);
+  const badges = (data.badges || []).slice(0, 6);
+  const accent = hex(data.accent);
+
+  const bannerH = data.banner ? 340 : 200;
+  const AV = 168;
+  const ax = LPAD + AV / 2;
+  const ay = bannerH - 46;
+
+  const info = [
+    ['MEMBER SEJAK', data.gabung ? tanggal(data.gabung) : '—'],
+    ['AKUN DIBUAT', tanggal(data.dibuat)],
+    ['SERVER', data.guild || 'DM'],
+    ['ID', String(data.id || '—')],
+  ];
+  if (data.voice) info.push(['SEDANG DI VOICE', data.voice]);
+  if (data.catatan) info.push(['CATATAN', data.catatan]);
+
+  const rowH = 100;
+  const infoH = info.length * rowH + 36;
+  const roleRowH = 84;
+  const roleH = roles.length ? roles.length * roleRowH + 36 : 0;
+
+  // --- hitung tinggi total ---
+  let y = bannerH + 62; // nama
+  y += 62; // handle
+  y += badges.length ? 46 + 56 : 18; // chip badge
+  y += 30; // jarak ke panel
+  const infoTop = y;
+  y += infoH;
+  y += 34;
+  const roleTitleY = y;
+  y += 38;
+  const roleTop = y;
+  y += roleH;
+  y += 70; // footer
+  const H = Math.round(y);
+
+  const surf = new Surface(LW, H);
+  surf.fill(0, 0, LW, H, L.bg);
+
+  // --- banner ---
+  if (data.banner) {
+    cover(surf, data.banner, 0, 0, LW, bannerH);
+    // gradasi tipis ke warna latar biar nyambung
+    for (let i = 0; i < 90; i++) {
+      surf.veil(0, bannerH - 90 + i, LW, 1, [242, 243, 248, Math.round((i / 90) * 210)]);
+    }
+  } else {
+    for (let x = 0; x < LW; x += 24) {
+      for (let yy = 0; yy < bannerH; yy += 24) {
+        const terang = ((x + yy) / 24) % 2 === 0;
+        const f = terang ? 0.26 : 0.14;
+        surf.fill(x, yy, Math.min(24, LW - x), Math.min(24, bannerH - yy), [
+          Math.round(accent[0] * f + 255 * (1 - f)),
+          Math.round(accent[1] * f + 255 * (1 - f)),
+          Math.round(accent[2] * f + 255 * (1 - f)),
+          255,
+        ]);
+      }
+    }
+  }
+
+  // --- avatar ---
+  avatarCircle(surf, data.avatar, ax, ay, AV / 2, 8, L.white);
+
+  // --- nama & handle ---
+  const nama = clip(data.nama || 'Tanpa Nama', LW - LPAD * 2, 5);
+  drawText(surf, nama, LPAD, bannerH + 42, 5, warnaNama(data.accent));
+
+  const handleTeks = clip('@' + (data.handle || 'unknown') + (data.bot ? '  •  BOT' : ''), LW - LPAD * 2, 2);
+  drawText(surf, handleTeks, LPAD, bannerH + 104, 2, L.dim);
+
+  // --- badge ---
+  let by = bannerH + 162;
+  if (badges.length) {
+    let bx = LPAD;
+    for (const label of badges) {
+      const teks = clip(label, 420, 2);
+      const wChip = textW(teks, 2) + 40;
+      if (bx + wChip > LW - LPAD) break;
+      roundRect(surf, bx, by, wChip, 44, 14, L.goldBg);
+      drawText(surf, teks, bx + 20, by + 14, 2, L.gold);
+      bx += wChip + 12;
+    }
+  }
+
+  // --- panel info ---
+  roundRect(surf, LPAD, infoTop, LW - LPAD * 2, infoH, 24, L.card);
+  for (let i = 0; i < info.length; i++) {
+    const [label, value] = info[i];
+    const ry = infoTop + 18 + i * rowH;
+    drawText(surf, clip(label, 480, 2), LPAD + 28, ry, 2, L.faint);
+    drawText(surf, clip(String(value), LW - LPAD * 2 - 56, 3), LPAD + 28, ry + 34, 3, L.text);
+    if (i < info.length - 1) surf.fill(LPAD + 28, ry + rowH - 20, LW - LPAD * 2 - 56, 1, L.line);
+  }
+
+  // --- daftar role (gaya baris "Connections") ---
+  if (roles.length) {
+    drawText(surf, 'ROLE', LPAD + 4, roleTitleY, 2, L.faint);
+    roundRect(surf, LPAD, roleTop, LW - LPAD * 2, roleH, 24, L.card);
+    for (let i = 0; i < roles.length; i++) {
+      const r = roles[i];
+      const ry = roleTop + 18 + i * roleRowH;
+      const c = hex(r.color);
+      dot(surf, LPAD + 50, ry + 30, 14, c);
+      drawText(surf, clip(r.name, LW - LPAD * 2 - 200, 3), LPAD + 84, ry + 16, 3, L.text);
+      const panah = textW('>', 3);
+      drawText(surf, '>', LW - LPAD - 34 - panah, ry + 16, 3, L.faint);
+      if (i < roles.length - 1) surf.fill(LPAD + 84, ry + roleRowH - 14, LW - LPAD * 2 - 118, 1, L.line);
+    }
+  }
+
+  // --- footer ---
+  drawText(surf, 'zomai  •  hd  •  digambar otomatis', LPAD, H - 46, 2, L.faint);
+
+  return png.encode(LW, H, surf.data);
+}
+
+module.exports = { render, renderProfil, W, LW };
+
