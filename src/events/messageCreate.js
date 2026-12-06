@@ -104,6 +104,17 @@ module.exports = {
     const content = (message.content || '').trim();
     if (!content) return;
 
+    // 🗣️ Pintu belakang: nimbrung ngobrol receh di #bot-commands.
+    // Jalan duluan sebelum parser command, tapi nggak pernah nyaut command
+    // (udah difilter di dalam). Default mati (HUMAN_MODE=0).
+    try {
+      const human = require('../utils/human');
+      if (human.aktif() && !content.match(/^[z.!\/]/i)) {
+        if (await human.maybeChat(message)) return;
+        await human.maybeBlurt(message);
+      }
+    } catch {}
+
     // 1. Cek prefix (., !, z!)
     let body = null;
     for (const prefix of PREFIXES) {

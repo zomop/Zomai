@@ -19,3 +19,7 @@ coverage/
 # data runtime: selalu terenkripsi, jangan diedit manual
 data/*.bak
 data/*.tmp
+
+# python cache
+__pycache__/
+*.pyc
