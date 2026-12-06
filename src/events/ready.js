@@ -44,6 +44,21 @@ module.exports = {
         .catch(() => {});
     }, 9000);
 
+    // 🧩 Slash command: samakan daftar di Discord dengan isi src/commands.
+    // Dulu ini manual (`npm run deploy`), jadi command baru kayak /hd bisa
+    // "nggak ada" di Discord padahal kodenya sudah jalan.
+    setTimeout(() => {
+      const slashSync = require('../utils/slashSync');
+      slashSync
+        .sync(client)
+        .then(r => {
+          if (!r.ok) return console.warn(`[slash] nggak disinkron: ${r.reason || r.status}`);
+          if (r.status === 'sama') return console.log(`🧩 Slash command sinkron (${r.jumlah}, nggak ada perubahan)`);
+          console.log(`🧩 Slash command diperbarui: ${r.jumlah} → ${r.target}`);
+        })
+        .catch(e => console.warn('[slash] error:', e.message));
+    }, 12000);
+
     // Mode 24/7 voice: masuk lagi ke channel yang disimpan (kalau ada)
     setTimeout(() => {
       try {
