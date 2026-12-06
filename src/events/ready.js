@@ -11,6 +11,15 @@ module.exports = {
     const prefix = (process.env.PREFIX || '.').split(',')[0].trim() || '.';
     client.user.setActivity(`${prefix}help • bisa di DM`, { type: ActivityType.Watching });
 
+    // 🖥️ Status "lagi ngoding": teks aktivitas berputar nama file project zomop
+    setTimeout(() => {
+      try {
+        require('../utils/presence').start(client);
+      } catch (e) {
+        console.warn('[presence] gagal mulai:', e.message);
+      }
+    }, 4000);
+
     owner
       .ownerIds(client)
       .then(ids => ids.size && console.log(`👑 Owner: ${[...ids].join(', ')}`))
