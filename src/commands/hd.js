@@ -11,6 +11,23 @@ const { SlashCommandBuilder, AttachmentBuilder } = require('discord.js');
 const png = require('../utils/png');
 const profilecard = require('../utils/profilecard');
 
+/** Label badge dari user flags Discord. */
+const BADGE = {
+  Staff: 'STAFF',
+  Partner: 'PARTNER',
+  Hypesquad: 'HYPESQUAD',
+  HypeSquadOnlineHouse1: 'BRAVERY',
+  HypeSquadOnlineHouse2: 'BRILLIANCE',
+  HypeSquadOnlineHouse3: 'BALANCE',
+  BugHunterLevel1: 'BUG HUNTER',
+  BugHunterLevel2: 'BUG HUNTER GOLD',
+  PremiumEarlySupporter: 'EARLY SUPPORTER',
+  VerifiedDeveloper: 'VERIFIED DEV',
+  ActiveDeveloper: 'ACTIVE DEV',
+  CertifiedModerator: 'CERTIFIED MOD',
+  VerifiedBot: 'VERIFIED BOT',
+};
+
 /** Ambil gambar dari URL Discord jadi buffer RGBA. Gagal → null (pakai fallback). */
 async function ambilGambar(url) {
   if (!url) return null;
@@ -60,6 +77,11 @@ module.exports = {
           .map(r => ({ name: r.name, color: r.hexColor || r.color || 0x99aab5 }))
       : [];
 
+    let badges = [];
+    try {
+      badges = (user.flags?.toArray?.() || []).map(f => BADGE[f]).filter(Boolean);
+    } catch {}
+
     const buf = profilecard.render({
       nama: member?.displayName || user.displayName || user.username || 'Tanpa Nama',
       handle: user.tag || user.username || 'unknown',
@@ -69,6 +91,7 @@ module.exports = {
       dibuat: user.createdAt || null,
       gabung: member?.joinedAt || null,
       roles,
+      badges,
       accent: roles[0]?.color || 0x5865f2,
       catatan: user.bot ? 'akun bot' : 'penampakan profil • digambar zomai',
     });
