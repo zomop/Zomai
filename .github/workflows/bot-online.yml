@@ -48,6 +48,9 @@ jobs:
           PORT: "3000"
           VISUAL_MODE: all       # ikon pixel buat semua orang (off | founder | all)
           VISUAL_CARDS: "0"      # "1" = balasan dirender jadi gambar PNG (default: embed biasa)
+          HUMAN_MODE: "1"        # nimbrung ngobrol receh di #bot-commands (0 = mati)
+          HUMAN_CHANNELS: "bot-commands"
+          HUMAN_GUILDS: "1447164217978261628"
         run: timeout --signal=TERM 20700 node src/index.js || true
 
       - name: Sambungin run berikutnya (biar bot nggak mati)
