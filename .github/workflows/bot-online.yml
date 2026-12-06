@@ -51,9 +51,6 @@ jobs:
           HUMAN_MODE: "1"        # nimbrung ngobrol receh di #bot-commands (0 = mati)
           HUMAN_CHANNELS: "bot-commands"
           HUMAN_GUILDS: "1447164217978261628"
-          PRESENCE_MODE: "code"        # status "lagi ngoding" (kosong = mati)
-          PRESENCE_INTERVAL: "40000"   # ganti nama file tiap 40 detik
-          PRESENCE_PROJECT: "zomop"
         run: timeout --signal=TERM 20700 node src/index.js || true
 
       - name: Sambungin run berikutnya (biar bot nggak mati)
