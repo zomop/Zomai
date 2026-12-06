@@ -112,6 +112,9 @@ const ALIAS_ARGS = {
 };
 
 
+/** Kapan terakhir kita kasih tau "pelan-pelan" (biar nggak jadi spam). */
+const peringatanTerakhir = new Map();
+
 /**
  * `zomai <command>` → jalankan command itu, kecuali `<command>` itu aksi owner.
  * Dipisah biar gampang dites tanpa harus nge-boot Discord.
@@ -130,6 +133,19 @@ module.exports = {
   name: Events.MessageCreate,
   __alihkanZomai: alihkanZomai,
   async execute(message, client) {
+    try {
+      return await jalan(message, client);
+    } catch (err) {
+      // Jaring pengaman: dulu error di sini bikin command DIAM TOTAL tanpa jejak
+      // (jalan di bawah 'use strict', throw-nya cuma nyampe unhandledRejection).
+      console.error('[messageCreate]', err);
+      message?.reply?.({ embeds: [errorEmbed('Ada error di bot. Coba lagi ya.')] }).catch(() => {});
+    }
+  },
+};
+
+/** Isi aslinya (dipisah biar semua error ketangkap di atas). */
+async function jalan(message, client) {
     if (!message || message.author?.bot) return;
     const content = (message.content || '').trim();
     if (!content) return;
@@ -147,9 +163,11 @@ module.exports = {
 
     // 1. Cek prefix (., !, z!)
     let body = null;
+    let lewatPrefix = false;
     for (const prefix of PREFIXES) {
       if (content.toLowerCase().startsWith(prefix.toLowerCase())) {
         body = content.slice(prefix.length).trim();
+        lewatPrefix = true;
         break;
       }
     }
@@ -162,11 +180,23 @@ module.exports = {
       body = content;
     }
 
-    const [rawName, ...args] = body.split(/\s+/);
+    let [rawName, ...args] = body.split(/\s+/);
     if (!rawName) return;
     let name = (ALIASES[rawName.toLowerCase()] || rawName.toLowerCase()).replace(/^[^\w-]+/, '');
     let command = client.commands.get(name);
-    if (!command) return;
+    if (!command) {
+      // Dulu diem aja → user bingung "kok command-nya nggak jalan".
+      // Sekarang kasih hint singkat, tapi cuma kalau jelas niatnya command
+      // (pakai prefix + kata yang wajar), biar chat biasa tetap nggak diganggu.
+      if (lewatPrefix && /^[a-z][\w-]{1,24}$/i.test(rawName)) {
+        await message
+          .reply({
+            embeds: [errorEmbed(`Command \`${rawName}\` nggak ada.\nKetik \`${PREFIXES[0]}help\` buat lihat daftarnya.`)],
+          })
+          .catch(() => {});
+      }
+      return;
+    }
 
     // `zomai hd`, `zomai shop`, `zomai daily` … → tembak ke command aslinya,
     // kecuali aksi khusus owner (build/roles/say/stats/panel/…).
@@ -196,8 +226,18 @@ module.exports = {
     }
 
     // Anti-spam: maks 6 command / 10 detik, command sama maks 1x / 3 detik.
-    // Diam aja (nggak balas) biar nggak jadi bahan spam juga.
-    if (ratelimit.limited(message.author.id, name)) return;
+    // Dulu diam total → user ngira command-nya rusak. Sekarang kasih tau sekali
+    // per 15 detik per orang, sisanya tetap senyap.
+    if (ratelimit.limited(message.author.id, name)) {
+      const now = Date.now();
+      if (now - (peringatanTerakhir.get(message.author.id) || 0) > 15000) {
+        peringatanTerakhir.set(message.author.id, now);
+        message
+          .reply('⏳ Pelan-pelan ya — maksimal 6 command / 10 detik. Tunggu sebentar.')
+          .catch(() => {});
+      }
+      return;
+    }
 
     const extraArg = ALIAS_ARGS[rawName.toLowerCase()];
     if (extraArg && args[0] !== extraArg) args.unshift(extraArg);
@@ -225,5 +265,4 @@ module.exports = {
       console.error(`[text:${name}]`, err);
       message.reply({ embeds: [errorEmbed('Terjadi error saat menjalankan command ini. Coba lagi.')] }).catch(() => {});
     }
-  },
-};
+}
