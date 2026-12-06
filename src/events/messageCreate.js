@@ -20,6 +20,14 @@ const PREFIXES = (process.env.PREFIX || '.')
   .filter(Boolean)
   .concat(['z!', '!']);
 
+// Aksi khusus command owner — jangan dialihkan ke command lain
+const AKSI_OWNER = new Set([
+  'build', 'server', 'roles', 'channels', 'emoji', 'say', 'dm', 'tiket', 'ticket',
+  'bersih', 'cleanup', 'bersihin', 'stats', 'panel', 'help', 'menu', 'claim', 'whoami',
+  'bypass', 'cd', 'nocd', 'bypasscd', 'badges', 'badge', 'dev', 'developer', 'devtools',
+  'preview', 'pratinjau', 'visual',
+]);
+
 // Nama panggilan biar cepat ngetiknya
 const ALIASES = {
   rb: 'roblox',
@@ -103,8 +111,24 @@ const ALIAS_ARGS = {
   harvest: 'panen',
 };
 
+
+/**
+ * `zomai <command>` → jalankan command itu, kecuali `<command>` itu aksi owner.
+ * Dipisah biar gampang dites tanpa harus nge-boot Discord.
+ */
+function alihkanZomai(client, name, command, args) {
+  if (name !== 'owner' || !args.length) return { name, command, args };
+  const kandidat = (ALIASES[args[0].toLowerCase()] || args[0].toLowerCase()).replace(/^[^\w-]+/, '');
+  const lain = client.commands.get(kandidat);
+  if (lain && lain !== command && !AKSI_OWNER.has(kandidat)) {
+    return { name: kandidat, command: lain, args: args.slice(1) };
+  }
+  return { name, command, args };
+}
+
 module.exports = {
   name: Events.MessageCreate,
+  __alihkanZomai: alihkanZomai,
   async execute(message, client) {
     if (!message || message.author?.bot) return;
     const content = (message.content || '').trim();
@@ -140,9 +164,13 @@ module.exports = {
 
     const [rawName, ...args] = body.split(/\s+/);
     if (!rawName) return;
-    const name = (ALIASES[rawName.toLowerCase()] || rawName.toLowerCase()).replace(/^[^\w-]+/, '');
-    const command = client.commands.get(name);
+    let name = (ALIASES[rawName.toLowerCase()] || rawName.toLowerCase()).replace(/^[^\w-]+/, '');
+    let command = client.commands.get(name);
     if (!command) return;
+
+    // `zomai hd`, `zomai shop`, `zomai daily` … → tembak ke command aslinya,
+    // kecuali aksi khusus owner (build/roles/say/stats/panel/…).
+    ({ name, command, args } = alihkanZomai(client, name, command, args));
 
     // Command yang di Discord dikunci permission (mis. ban/kick/clear) HARUS dicek juga
     // di jalur pesan biasa. Kalau nggak, siapa pun bisa ngetik "ban @user".

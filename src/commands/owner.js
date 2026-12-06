@@ -588,7 +588,7 @@ module.exports = {
         result.emojis = await createEmojis(guild, progress.log);
       } else {
         await priv.edit({
-          embeds: [new EmbedBuilder().setColor(0xed4245).setDescription(`Aksi \`${aksi}\` nggak dikenal.\nPilihan: \`build\`, \`roles\`, \`channels\`, \`emoji\`, \`say\`, \`dm\`, \`tiket\`, \`bersih\`, \`stats\`, \`panel\``)],
+          embeds: [new EmbedBuilder().setColor(0xed4245).setDescription(`Aksi \`${aksi}\` nggak dikenal.\n**Aksi panel:** \`build\`, \`roles\`, \`channels\`, \`emoji\`, \`say\`, \`dm\`, \`tiket\`, \`bersih\`, \`stats\`, \`panel\`\n**Command biasa** tinggal diketik tanpa \`zomai\`: \`hd\`, \`shop\`, \`daily\`, \`fish\`, \`help\``)],
         });
         priv.autoCleanup();
         return;

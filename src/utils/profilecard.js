@@ -204,11 +204,19 @@ function render(data) {
   const bannerH = data.banner ? 320 : 170;
   const infoTop = bannerH + 86;
   const roles = data.roles || [];
+  const badges = data.badges || [];
 
   // hitung tinggi: baris info + role chips (3 per baris)
   const baris = 4;
   const chipBaris = Math.ceil(roles.length / 3) || 0;
-  const H = infoTop + 18 + baris * 40 + (chipBaris ? chipBaris * 56 + 30 : 0) + 54;
+  const badgeBaris = Math.ceil(badges.length / 3) || 0;
+  const H =
+    infoTop +
+    18 +
+    baris * 40 +
+    (chipBaris ? chipBaris * 56 + 30 : 0) +
+    (badgeBaris ? badgeBaris * 56 + 30 : 0) +
+    54;
 
   const surf = new Surface(W, H);
   surf.fill(0, 0, W, H, C.bg);
@@ -282,6 +290,28 @@ function render(data) {
       surf.fill(cx, cy, 4, 40, hex(role.color));
       surf.fill(cx + 18, cy + 12, 16, 16, hex(role.color));
       drawText(surf, teks, cx + 44, cy + 12, 2, C.text);
+      cx += wChip + 14;
+    }
+    y = cy + 56;
+  }
+
+  // badge akun (dari user flags Discord: Early Supporter, Verified Dev, dsb.)
+  if (badges.length) {
+    y += 6;
+    drawText(surf, 'BADGE', PAD, y, 2, C.faint);
+    y += 34;
+    let cx = PAD;
+    let cy = y;
+    for (const label of badges.slice(0, 9)) {
+      const teks = clip(label, 560, 2);
+      const wChip = textW(teks, 2) + 40;
+      if (cx + wChip > W - PAD) {
+        cx = PAD;
+        cy += 56;
+      }
+      surf.fill(cx, cy, wChip, 40, C.panel);
+      surf.fill(cx, cy, wChip, 3, [240, 178, 50, 255]);
+      drawText(surf, teks, cx + 20, cy + 12, 2, [240, 178, 50, 255]);
       cx += wChip + 14;
     }
   }
