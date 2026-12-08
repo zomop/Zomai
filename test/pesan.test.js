@@ -135,6 +135,7 @@ test('slash sync: daftar command kebaca & owner nggak ikut', () => {
   const daftar = slashSync.daftarSlash();
   const nama = daftar.map(c => c.name);
   assert.ok(nama.includes('hd'), 'hd harus terdaftar sebagai slash');
+  assert.ok(nama.includes('ai'), 'ai harus terdaftar sebagai slash');
   assert.ok(!nama.includes('owner'), 'owner tetap hidden');
   assert.strictEqual(new Set(nama).size, nama.length, 'nggak boleh ada nama dobel');
 });

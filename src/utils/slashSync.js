@@ -108,17 +108,34 @@ async function sync(client, { force = false } = {}) {
 
   const rest = new REST({ version: '10' }).setToken(token);
 
+  const hasilGuildSync = [];
+
   try {
     const { route, target, sekarang } = await pilihRoute(rest, appId, client);
 
-    if (!force && Array.isArray(sekarang) && kunci(sekarang) === kunci(daftar)) {
-      return { ok: true, status: 'sama', jumlah: daftar.length, target };
+    let status = 'sama';
+    if (force || !Array.isArray(sekarang) || kunci(sekarang) !== kunci(daftar)) {
+      await rest.put(route, { body: daftar });
+      status = 'diperbarui';
     }
 
-    await rest.put(route, { body: daftar });
-    return { ok: true, status: 'diperbarui', jumlah: daftar.length, target };
+    // Command global bisa butuh ~1 jam buat muncul. Command per-guild muncul
+    // SEGERA, dan yang nama-nya sama menimpa versi global (nggak jadi dobel).
+    // Jadi tiap nyala, kita pasang juga ke guild yang diikuti bot (maks 2).
+    const sudah = String(target).startsWith('guild ') ? String(target).split(' ')[1] : null;
+    const guildIds = [...(client?.guilds?.cache?.keys?.() || [])].slice(0, 2).filter(id => id !== sudah);
+    for (const guildId of guildIds) {
+      try {
+        await rest.put(Routes.applicationGuildCommands(appId, guildId), { body: daftar });
+        hasilGuildSync.push(guildId);
+      } catch (e) {
+        console.warn(`[slash] guild ${guildId} gagal: ${e.message}`);
+      }
+    }
+
+    return { ok: true, status, jumlah: daftar.length, target, guild: hasilGuildSync };
   } catch (e) {
-    return { ok: false, status: 'gagal', reason: e.message };
+    return { ok: false, status: 'gagal', reason: e.message, guild: hasilGuildSync };
   }
 }
 

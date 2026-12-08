@@ -53,8 +53,12 @@ module.exports = {
         .sync(client)
         .then(r => {
           if (!r.ok) return console.warn(`[slash] nggak disinkron: ${r.reason || r.status}`);
-          if (r.status === 'sama') return console.log(`🧩 Slash command sinkron (${r.jumlah}, nggak ada perubahan)`);
-          console.log(`🧩 Slash command diperbarui: ${r.jumlah} → ${r.target}`);
+          const guild = r.guild?.length ? ` + instan di ${r.guild.length} server` : '';
+          if (r.status === 'sama') {
+            console.log(`🧩 Slash command sinkron (${r.jumlah}, nggak ada perubahan)${guild}`);
+            return;
+          }
+          console.log(`🧩 Slash command diperbarui: ${r.jumlah} → ${r.target}${guild}`);
         })
         .catch(e => console.warn('[slash] error:', e.message));
     }, 12000);
