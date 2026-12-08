@@ -63,6 +63,39 @@ module.exports = {
         .catch(e => console.warn('[slash] error:', e.message));
     }, 12000);
 
+    // 📮 Laporan startup ke founder — biar bisa didiagnosa tanpa buka Actions.
+    // Isinya: jumlah command, hasil sinkron slash (termasuk error-nya), status AI.
+    if (String(process.env.DIAG_DM || '1') !== '0') {
+      setTimeout(async () => {
+        try {
+          const slashSync = require('../utils/slashSync');
+          const ai = require('../utils/ai');
+          const ownerUtil = require('../utils/owner');
+          const r = slashSync.statusTerakhir();
+          const kunci = String(process.env.AI_API_KEY || process.env.OPENAI_API_KEY || '').trim();
+
+          const baris = [
+            '🟢 **Zomai nyala**',
+            `• command ke-load: ${client.commands.size}`,
+            r
+              ? `• slash sync: ${r.jumlah} command → ${r.target}${r.guild?.length ? ` + instan di ${r.guild.length} guild` : ''}`
+              : '• slash sync: belum jalan / gagal total',
+            ...((r && r.gagal) || []).map(g => `  ⚠️ ${g.target}: ${g.error}`),
+            ...(r && r.reason ? [`  ⚠️ ${r.reason}`] : []),
+            `• AI: ${ai.aktif() ? `aktif (${ai.model()}, key ${kunci.slice(0, 3)}… ${kunci.length} char)` : 'mati (AI_API_KEY kosong)'}`,
+            `• server: ${client.guilds.cache.size}`,
+          ].join('\n');
+
+          for (const id of [...(await ownerUtil.ownerIds(client))].slice(0, 2)) {
+            const user = await client.users.fetch(id).catch(() => null);
+            await user?.send({ content: baris, allowedMentions: { parse: [] } }).catch(() => {});
+          }
+        } catch (e) {
+          console.warn('[lapor] gagal kirim:', e.message);
+        }
+      }, 20000);
+    }
+
     // Mode 24/7 voice: masuk lagi ke channel yang disimpan (kalau ada)
     setTimeout(() => {
       try {
