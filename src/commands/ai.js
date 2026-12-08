@@ -33,7 +33,7 @@ module.exports = {
   data: new SlashCommandBuilder()
     .setName('ai')
     .setDescription('Ngobrol sama AI (butuh AI_API_KEY di environment)')
-    .addStringOption(o => o.setName('pesan').setDescription('Yang mau ditanya').setRequired(true))
+    .addStringOption(o => o.setName('pesan').setDescription('Yang mau ditanya (kosong = lihat status mode AI)'))
     .addBooleanOption(o => o.setName('reset').setDescription('Hapus riwayat obrolan dulu')),
 
   async execute(interaction) {
@@ -67,7 +67,25 @@ module.exports = {
     const reset = typeof opsi.getBoolean === 'function' ? opsi.getBoolean('reset') : false;
     if (reset) ai.reset(userId);
 
-    const pesan = opsi.getString('pesan');
+    const pesan = String(opsi.getString('pesan') || '').trim();
+
+    // Tanpa pertanyaan (atau nanya "status") → tampilkan konfigurasi, bukan nembak API.
+    if (!pesan || /^(status|cek|ping|info)$/i.test(pesan)) {
+      const key = process.env.AI_API_KEY || process.env.OPENAI_API_KEY || '';
+      const embed = new EmbedBuilder()
+        .setColor(0x5865f2)
+        .setTitle('🧠 Status mode AI')
+        .addFields(
+          { name: 'Gerbang', value: `\`${ai.mode()}\``, inline: true },
+          { name: 'Model', value: `\`${ai.model()}\``, inline: true },
+          { name: 'Key', value: key ? `✅ ada (${key.length} karakter, awalan \`${key.slice(0, 3)}…\`)` : '❌ belum diset', inline: true },
+          { name: 'Base URL', value: `\`${(process.env.AI_BASE_URL || 'https://api.abliteration.ai/v1')}\``, inline: false },
+          { name: 'Channel auto', value: `\`${process.env.AI_CHANNELS || '-'}\``, inline: true },
+          { name: 'Reasoning', value: `\`${process.env.AI_REASONING || 'none'}\``, inline: true }
+        )
+        .setFooter({ text: 'ai • mode owner = cuma founder' });
+      return interaction.reply({ embeds: [embed], ephemeral: true }).catch(() => {});
+    }
 
     await interaction.deferReply({ ephemeral: Boolean(interaction.__message === undefined) }).catch(() => {});
 
