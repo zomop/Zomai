@@ -109,3 +109,58 @@ test('cocokChannel: nama channel dicocokkan, kosong = nggak pernah cocok', () =>
   process.env.AI_CHANNELS = '';
   assert.strictEqual(ai.cocokChannel({ name: 'ai' }), false);
 });
+
+test('provider nolak reasoning_effort → dibuang & dicoba ulang', async () => {
+  setEnv();
+  const asli = global.fetch;
+  let panggilan = 0;
+  let bodyKedua = null;
+  global.fetch = async (url, opt) => {
+    panggilan += 1;
+    if (panggilan === 1) {
+      return { ok: false, status: 400, json: async () => ({ error: { message: 'unknown parameter: reasoning_effort' } }) };
+    }
+    bodyKedua = JSON.parse(opt.body);
+    return balasan('oke setelah retry');
+  };
+  try {
+    ai.reset('u6');
+    const hasil = await ai.chat('u6', 'halo');
+    assert.strictEqual(hasil.ok, true);
+    assert.strictEqual(hasil.teks, 'oke setelah retry');
+    assert.strictEqual(panggilan, 2);
+    assert.ok(!('reasoning_effort' in bodyKedua), 'parameter yang ditolak harus dibuang');
+  } finally {
+    global.fetch = asli;
+  }
+});
+
+test('401 → pesan error nyebut soal key', async () => {
+  setEnv();
+  const asli = global.fetch;
+  global.fetch = async () => ({ ok: false, status: 401, json: async () => ({ error: { message: 'invalid api key' } }) });
+  try {
+    const hasil = await ai.chat('u7', 'halo');
+    assert.strictEqual(hasil.ok, false);
+    assert.match(hasil.error, /ak_/);
+  } finally {
+    global.fetch = asli;
+  }
+});
+
+test('jawaban kosong tapi ada reasoning_content → tetap dipakai', async () => {
+  setEnv();
+  const asli = global.fetch;
+  global.fetch = async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ choices: [{ message: { content: '', reasoning_content: 'hasil dari reasoning' } }] }),
+  });
+  try {
+    const hasil = await ai.chat('u8', 'halo');
+    assert.strictEqual(hasil.ok, true);
+    assert.strictEqual(hasil.teks, 'hasil dari reasoning');
+  } finally {
+    global.fetch = asli;
+  }
+});

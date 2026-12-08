@@ -57,6 +57,7 @@ jobs:
           AI_MODE: "owner"        # cuma founder yang bisa pakai (all = semua orang)
           AI_CHANNELS: "ai"        # channel yang dibalas otomatis (selain command `ai`)
           AI_MAX_TOKENS: "600"
+          AI_REASONING: "none"     # abliterated-model dukung; balasan lebih cepat & murah
         run: timeout --signal=TERM 20700 node src/index.js || true
 
       - name: Sambungin run berikutnya (biar bot nggak mati)

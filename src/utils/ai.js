@@ -11,6 +11,8 @@
  *   AI_MODE        (opsional) off | owner | all   → default owner
  *   AI_CHANNELS    (opsional) channel yang dibalas otomatis, pisah koma
  *   AI_MAX_TOKENS  (opsional) default 600
+ *   AI_REASONING   (opsional) none | low | medium | high  → default none
+ *                  (model abliterated-model dukung 'none' → balasan lebih cepat)
  *   AI_SYSTEM      (opsional) ganti instruksi dasar
  *
  * Catatan keamanan: key cuma dipakai di server (GitHub Actions/lokal), nggak
@@ -85,29 +87,57 @@ async function chat(userId, pesan, { sistem } = {}) {
     ],
     temperature: 0.8,
     max_tokens: Math.min(2000, Math.max(64, Number(process.env.AI_MAX_TOKENS) || 600)),
+    reasoning_effort: String(process.env.AI_REASONING || 'none').toLowerCase(),
   };
 
-  try {
+  const kirim = async payload => {
     const res = await fetch(`${BASE()}/chat/completions`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${KEY()}`,
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify(payload),
       signal: AbortSignal.timeout(45000),
     });
-
     const data = await res.json().catch(() => null);
+    return { res, data };
+  };
 
-    if (!res.ok) {
-      const pesanError = data?.error?.message || `HTTP ${res.status}`;
-      console.warn('[ai] gagal:', res.status, pesanError.slice(0, 200));
-      return { ok: false, error: pesanError };
+  try {
+    let { res, data } = await kirim(body);
+
+    // Provider kadang nolak parameter opsional yang nggak dikenal
+    // (reasoning_effort / temperature / max_tokens). Buang, coba sekali lagi.
+    if (res.status === 400) {
+      const alasan = String(data?.error?.message || data?.error || '');
+      let berubah = false;
+      if (/reasoning/i.test(alasan) && 'reasoning_effort' in body) {
+        delete body.reasoning_effort;
+        berubah = true;
+      }
+      if (/max_tokens/i.test(alasan) && 'max_tokens' in body) {
+        delete body.max_tokens;
+        berubah = true;
+      }
+      if (/temperature/i.test(alasan) && 'temperature' in body) {
+        delete body.temperature;
+        berubah = true;
+      }
+      if (berubah) console.warn('[ai] parameter ditolak provider, coba ulang tanpa:', alasan.slice(0, 120));
+      if (berubah) ({ res, data } = await kirim(body));
     }
 
-    const jawaban = String(data?.choices?.[0]?.message?.content || '').trim();
-    if (!jawaban) return { ok: false, error: 'model nggak ngasih jawaban' };
+    if (!res.ok) {
+      const pesanError = data?.error?.message || data?.error || `HTTP ${res.status}`;
+      console.warn('[ai] gagal:', res.status, String(pesanError).slice(0, 200));
+      const hint = res.status === 401 ? ' (key salah/kedaluwarsa — pastikan nilainya utuh, biasanya diawali `ak_`)' : '';
+      return { ok: false, error: `${pesanError}${hint}` };
+    }
+
+    const pilihan = data?.choices?.[0]?.message || {};
+    const jawaban = String(pilihan.content || '').trim() || String(pilihan.reasoning_content || '').trim();
+    if (!jawaban) return { ok: false, error: 'model nggak ngasih jawaban (mungkin kepotong limit token)' };
 
     riwayat.set(id, [...pesanBaru, { role: 'assistant', content: jawaban }].slice(-MAX_RIWAYAT));
     return { ok: true, teks: jawaban, model: MODEL(), sisa: (riwayat.get(id) || []).length };
