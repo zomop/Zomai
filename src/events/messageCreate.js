@@ -115,6 +115,9 @@ const ALIAS_ARGS = {
 /** Kapan terakhir kita kasih tau "pelan-pelan" (biar nggak jadi spam). */
 const peringatanTerakhir = new Map();
 
+/** Jeda minimal antar balasan AI per orang (biar kuota API nggak jebol). */
+const aiTerakhir = new Map();
+
 /**
  * `zomai <command>` → jalankan command itu, kecuali `<command>` itu aksi owner.
  * Dipisah biar gampang dites tanpa harus nge-boot Discord.
@@ -160,6 +163,30 @@ async function jalan(message, client) {
         await human.maybeBlurt(message);
       }
     } catch {}
+
+    // 🧠 Mode AI: kalau ada AI_API_KEY dan channel-nya masuk AI_CHANNELS,
+    // pesan biasa (bukan command) dijawab model. Default cuma buat owner.
+    try {
+      const ai = require('../utils/ai');
+      if (ai.aktif() && ai.cocokChannel(message.channel) && !/^[z.!\/]/i.test(content)) {
+        const boleh =
+          ai.mode() === 'all' ||
+          (await require('../utils/owner').isOwner(message.client, message.author.id).catch(() => false));
+        const now = Date.now();
+        if (boleh && now - (aiTerakhir.get(message.author.id) || 0) > 3000) {
+          aiTerakhir.set(message.author.id, now);
+          const hasil = await ai.chat(message.author.id, content);
+          if (hasil.ok) {
+            await message.channel.sendTyping().catch(() => {});
+            const teks = hasil.teks.length > 1900 ? `${hasil.teks.slice(0, 1900)}…` : hasil.teks;
+            await message.reply({ content: teks, allowedMentions: { parse: [] } }).catch(() => {});
+            return;
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('[ai] channel mode:', e.message);
+    }
 
     // 1. Cek prefix (., !, z!)
     let body = null;
