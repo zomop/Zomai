@@ -51,6 +51,12 @@ jobs:
           HUMAN_MODE: "1"        # nimbrung ngobrol receh di #bot-commands (0 = mati)
           HUMAN_CHANNELS: "bot-commands"
           HUMAN_GUILDS: "1447164217978261628"
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}   # secret; kosong = mode AI mati sendiri
+          AI_BASE_URL: https://api.abliteration.ai/v1
+          AI_MODEL: abliterated-model
+          AI_MODE: "owner"        # cuma founder yang bisa pakai (all = semua orang)
+          AI_CHANNELS: "ai"        # channel yang dibalas otomatis (selain command `ai`)
+          AI_MAX_TOKENS: "600"
         run: timeout --signal=TERM 20700 node src/index.js || true
 
       - name: Sambungin run berikutnya (biar bot nggak mati)
