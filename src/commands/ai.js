@@ -29,6 +29,18 @@ function potong(teks, maks = 1800) {
   return out;
 }
 
+/** Ringkasan hasil sinkronisasi slash command (buat diagnosa). */
+function ringkasSync() {
+  try {
+    const r = require('../utils/slashSync').statusTerakhir();
+    if (!r) return 'belum jalan';
+    const gagal = (r.gagal || []).map(g => `⚠️ ${g.target}: ${g.error}`).join('\n');
+    return `${r.jumlah} command → \`${r.target}\`${r.guild?.length ? ` + instan di ${r.guild.length} guild` : ''}${gagal ? `\n${gagal}` : ''}`;
+  } catch (e) {
+    return `error: ${e.message}`;
+  }
+}
+
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('ai')
@@ -81,7 +93,8 @@ module.exports = {
           { name: 'Key', value: key ? `✅ ada (${key.length} karakter, awalan \`${key.slice(0, 3)}…\`)` : '❌ belum diset', inline: true },
           { name: 'Base URL', value: `\`${(process.env.AI_BASE_URL || 'https://api.abliteration.ai/v1')}\``, inline: false },
           { name: 'Channel auto', value: `\`${process.env.AI_CHANNELS || '-'}\``, inline: true },
-          { name: 'Reasoning', value: `\`${process.env.AI_REASONING || 'none'}\``, inline: true }
+          { name: 'Reasoning', value: `\`${process.env.AI_REASONING || 'none'}\``, inline: true },
+          { name: 'Slash sync', value: ringkasSync(), inline: false }
         )
         .setFooter({ text: 'ai • mode owner = cuma founder' });
       return interaction.reply({ embeds: [embed], ephemeral: true }).catch(() => {});

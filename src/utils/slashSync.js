@@ -92,6 +92,9 @@ async function pilihRoute(rest, appId, client) {
  * Bandingkan & perbarui kalau perlu.
  * @returns {Promise<{ok:boolean,status:string,jumlah?:number,target?:string,reason?:string}>}
  */
+/** Hasil sinkronisasi terakhir (dibaca `/ai` & laporan startup). */
+let terakhir = null;
+
 async function sync(client, { force = false } = {}) {
   const token = String(process.env.DISCORD_TOKEN || '').trim();
   const appId = String(client?.application?.id || process.env.CLIENT_ID || '').trim();
@@ -108,35 +111,56 @@ async function sync(client, { force = false } = {}) {
 
   const rest = new REST({ version: '10' }).setToken(token);
 
-  const hasilGuildSync = [];
+  const okGuild = [];
+  const gagal = [];
 
-  try {
-    const { route, target, sekarang } = await pilihRoute(rest, appId, client);
-
-    let status = 'sama';
-    if (force || !Array.isArray(sekarang) || kunci(sekarang) !== kunci(daftar)) {
-      await rest.put(route, { body: daftar });
-      status = 'diperbarui';
+  // 1) Guild dulu — ini yang muncul seketika, jadi jangan sampai kelewat
+  //    gara-gara pendaftaran global error (dulu urutannya kebalik).
+  const guildIds = [...(client?.guilds?.cache?.keys?.() || [])].slice(0, 2);
+  for (const guildId of guildIds) {
+    try {
+      await rest.put(Routes.applicationGuildCommands(appId, guildId), { body: daftar });
+      okGuild.push(guildId);
+    } catch (e) {
+      gagal.push({ target: `guild ${guildId}`, error: e.message });
+      console.warn(`[slash] guild ${guildId} gagal: ${e.message}`);
     }
-
-    // Command global bisa butuh ~1 jam buat muncul. Command per-guild muncul
-    // SEGERA, dan yang nama-nya sama menimpa versi global (nggak jadi dobel).
-    // Jadi tiap nyala, kita pasang juga ke guild yang diikuti bot (maks 2).
-    const sudah = String(target).startsWith('guild ') ? String(target).split(' ')[1] : null;
-    const guildIds = [...(client?.guilds?.cache?.keys?.() || [])].slice(0, 2).filter(id => id !== sudah);
-    for (const guildId of guildIds) {
-      try {
-        await rest.put(Routes.applicationGuildCommands(appId, guildId), { body: daftar });
-        hasilGuildSync.push(guildId);
-      } catch (e) {
-        console.warn(`[slash] guild ${guildId} gagal: ${e.message}`);
-      }
-    }
-
-    return { ok: true, status, jumlah: daftar.length, target, guild: hasilGuildSync };
-  } catch (e) {
-    return { ok: false, status: 'gagal', reason: e.message, guild: hasilGuildSync };
   }
+
+  // 2) Global (munculnya bisa ~1 jam, tapi tetap didaftarkan)
+  let target = 'global';
+  let status = 'diperbarui';
+  try {
+    const pilih = await pilihRoute(rest, appId, client);
+    target = pilih.target;
+    const keGuild = String(target).startsWith('guild ');
+    if (keGuild && okGuild.includes(String(target).split(' ')[1])) {
+      status = 'sama';
+    } else if (!force && Array.isArray(pilih.sekarang) && kunci(pilih.sekarang) === kunci(daftar)) {
+      status = 'sama';
+    } else {
+      await rest.put(pilih.route, { body: daftar });
+    }
+  } catch (e) {
+    gagal.push({ target: 'global', error: e.message });
+    console.warn('[slash] global gagal:', e.message);
+  }
+
+  const hasil = {
+    ok: okGuild.length > 0 || gagal.length === 0,
+    status,
+    jumlah: daftar.length,
+    target,
+    guild: okGuild,
+    gagal,
+  };
+  terakhir = hasil;
+  return hasil;
 }
 
-module.exports = { sync, daftarSlash, kunci, ringkas, DIR };
+/** Hasil sinkronisasi terakhir (dibaca `/ai` & laporan startup). */
+function statusTerakhir() {
+  return terakhir;
+}
+
+module.exports = { sync, statusTerakhir, daftarSlash, kunci, ringkas, DIR };
