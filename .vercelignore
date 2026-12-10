@@ -1,4 +1,7 @@
-src/
+src/*
+!src/utils
+src/utils/*
+!src/utils/auto-pr-staff-log.js
 data/
 Dockerfile
 railway.toml
